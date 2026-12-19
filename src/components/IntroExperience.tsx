@@ -150,15 +150,17 @@ export function IntroExperience() {
     mq.addEventListener("change", onMqChange);
 
     const params = new URLSearchParams(window.location.search);
+    const hasScenarioParam = params.has("scenario");
     const forceIntro = params.get("intro") === "1";
 
-    if (!forceIntro) {
+    if (hasScenarioParam) {
+      setVisible(false);
+    } else if (!forceIntro) {
       try {
         if (window.sessionStorage.getItem(INTRO_STORAGE_KEY) === "1") {
           setVisible(false);
         }
       } catch {
-        // ignore storage restrictions
       }
     }
 
@@ -186,12 +188,17 @@ export function IntroExperience() {
 
   const dismissIntro = useCallback(() => {
     markIntroSeen();
+    if (reducedMotion) {
+      setVisible(false);
+      setExiting(false);
+      return;
+    }
     setExiting(true);
     window.setTimeout(() => {
       setVisible(false);
       setExiting(false);
     }, 300);
-  }, [markIntroSeen]);
+  }, [markIntroSeen, reducedMotion]);
 
   useEffect(() => {
     if (!visible) return;

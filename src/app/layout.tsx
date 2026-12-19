@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { IBM_Plex_Mono, Instrument_Serif, Manrope } from "next/font/google";
 import { STUDENT_META } from "@/config/cloudwise";
 import { SiteHeader } from "@/components/SiteHeader";
+import { ReplayIntroButton } from "@/components/ReplayIntroButton";
 import "./globals.css";
 
 const instrumentSerif = Instrument_Serif({
@@ -79,9 +80,13 @@ export default function RootLayout({
                   </a>
                 </span>
               </div>
-              <p className="font-mono text-[11px] text-[#747783]">
-                Simulated ABES Cloud rate card · Zero-cost architecture (₹0 spent)
-              </p>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] text-[#747783]">
+                <span>Simulated ABES Cloud rate card · Zero-cost architecture (₹0 spent)</span>
+                <span className="text-[#E7E4DE]" aria-hidden="true">
+                  |
+                </span>
+                <ReplayIntroButton />
+              </div>
             </div>
           </footer>
         </div>

@@ -448,11 +448,12 @@ export default function CloudWiseDashboard({
     [estimate]
   );
 
-  // Stacked Cost Bar Chart geometry
-  const maxTotalCost = useMemo(
-    () => Math.max(...estimate.costs.map((c) => c.totalMonthlyCost), 1),
-    [estimate.costs]
-  );
+  const maxTotalCost = useMemo(() => {
+    const infraCosts = estimate.costs
+      .filter((c) => c.category !== "SaaS")
+      .map((c) => c.totalMonthlyCost);
+    return Math.max(...infraCosts, 1);
+  }, [estimate.costs]);
 
   // Elasticity SVG geometry
   const maxElasticityInstances = useMemo(() => {
@@ -1261,11 +1262,24 @@ export default function CloudWiseDashboard({
               {estimate.costs.map((item, idx) => {
                 const rowY = 14 + idx * 33;
                 const barStartX = 250;
-                const barMaxW = 405;
-                const computeW = (item.computeCost / maxTotalCost) * barMaxW;
-                const storageW = (item.storageCost / maxTotalCost) * barMaxW;
-                const transferW = (item.transferCost / maxTotalCost) * barMaxW;
+                const barMaxW = 365;
+                const isSaasOutlier =
+                  item.category === "SaaS" &&
+                  item.totalMonthlyCost > maxTotalCost;
+                const computeW = isSaasOutlier
+                  ? barMaxW
+                  : (item.computeCost / maxTotalCost) * barMaxW;
+                const storageW = isSaasOutlier
+                  ? 0
+                  : (item.storageCost / maxTotalCost) * barMaxW;
+                const transferW = isSaasOutlier
+                  ? 0
+                  : (item.transferCost / maxTotalCost) * barMaxW;
+                const barEndX =
+                  barStartX +
+                  Math.min(barMaxW, computeW + storageW + transferW);
                 const isCheapest = item.id === estimate.cheapestOptionId;
+                const breakX = barStartX + barMaxW - 22;
 
                 return (
                   <g key={item.id}>
@@ -1294,7 +1308,7 @@ export default function CloudWiseDashboard({
                       width={Math.max(0, computeW)}
                       height={18}
                       rx={storageW + transferW === 0 ? 4 : 0}
-                      fill="#202332"
+                      fill={isSaasOutlier ? "#747783" : "#202332"}
                     >
                       <title>{`Compute: ${formatInr(item.computeCost)}`}</title>
                     </rect>
@@ -1316,8 +1330,35 @@ export default function CloudWiseDashboard({
                     >
                       <title>{`Transfer: ${formatInr(item.transferCost)}`}</title>
                     </rect>
+                    {isSaasOutlier && (
+                      <g aria-hidden="true">
+                        <rect
+                          x={breakX}
+                          y={rowY + 1}
+                          width={9}
+                          height={20}
+                          fill="#F6F3ED"
+                        />
+                        <line
+                          x1={breakX - 1}
+                          y1={rowY + 21}
+                          x2={breakX + 4}
+                          y2={rowY + 1}
+                          stroke="#202332"
+                          strokeWidth={1.6}
+                        />
+                        <line
+                          x1={breakX + 5}
+                          y1={rowY + 21}
+                          x2={breakX + 10}
+                          y2={rowY + 1}
+                          stroke="#202332"
+                          strokeWidth={1.6}
+                        />
+                      </g>
+                    )}
                     <text
-                      x={barStartX + computeW + storageW + transferW + 10}
+                      x={barEndX + 10}
                       y={rowY + 15}
                       fontSize="11"
                       fontFamily="monospace"
@@ -1325,7 +1366,7 @@ export default function CloudWiseDashboard({
                       fill={isCheapest ? "#2F4A36" : "#202332"}
                     >
                       {formatInr(item.totalMonthlyCost)}
-                      {isCheapest ? " ★" : ""}
+                      {isSaasOutlier ? " (break)" : isCheapest ? " ★" : ""}
                     </text>
                   </g>
                 );
@@ -1346,77 +1387,103 @@ export default function CloudWiseDashboard({
                   <th className="px-4 py-3">Notes</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E7E4DE]/70">
-                {feasibility.assessedOptions.map(
-                  ({ option: row, feasible, infeasibleReasons }) => {
-                    const isLowestFeasible =
-                      row.id === feasibility.lowestCostFeasibleOption.id;
-                    const isRawCheapest = row.id === estimate.cheapestOptionId;
-                    return (
-                      <tr
-                        key={row.id}
-                        className={
-                          isLowestFeasible
-                            ? "bg-[#91A697]/15 font-medium text-[#202332]"
-                            : !feasible
-                              ? "bg-[#EFECE4]/40 text-[#747783]"
+              {(() => {
+                const renderCostRow = ({
+                  option: row,
+                  feasible,
+                  infeasibleReasons,
+                }: (typeof feasibility.assessedOptions)[number]) => {
+                  const isLowestFeasible =
+                    row.id === feasibility.lowestCostFeasibleOption.id;
+                  const isRawCheapest = row.id === estimate.cheapestOptionId;
+                  return (
+                    <tr
+                      key={row.id}
+                      className={
+                        isLowestFeasible
+                          ? "bg-[#91A697]/15 font-medium text-[#202332]"
+                          : !feasible
+                            ? "bg-[#EFECE4]/40 text-[#747783]"
+                            : row.category === "SaaS"
+                              ? "bg-[#F6F3ED]/60"
                               : "transition-colors hover:bg-[#F6F3ED]/75"
-                        }
-                      >
-                        <td className="px-4 py-3">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span
-                              className={`font-semibold ${
-                                feasible ? "text-[#202332]" : "text-[#747783]"
-                              }`}
-                            >
-                              {row.label}
+                      }
+                    >
+                      <td className="px-4 py-3">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span
+                            className={`font-semibold ${
+                              feasible ? "text-[#202332]" : "text-[#747783]"
+                            }`}
+                          >
+                            {row.label}
+                          </span>
+                          {isLowestFeasible && (
+                            <span className="rounded-full border border-[#91A697]/60 bg-[#91A697] px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-[#202332]">
+                              Lowest Feasible
                             </span>
-                            {isLowestFeasible && (
-                              <span className="rounded-full border border-[#91A697]/60 bg-[#91A697] px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-[#202332]">
-                                Lowest Feasible
-                              </span>
-                            )}
-                            {!isLowestFeasible && isRawCheapest && (
-                              <span className="rounded-full border border-[#E7E4DE] bg-[#EFECE4] px-2 py-0.5 font-mono text-[10px] font-semibold uppercase text-[#747783]">
-                                Raw Lowest
-                              </span>
-                            )}
-                            {!feasible && (
-                              <span
-                                title={infeasibleReasons.join(" ")}
-                                className="rounded-full border border-[#B97A58]/50 bg-[#B97A58]/12 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase text-[#8E5132]"
-                              >
-                                Constraint Excluded
-                              </span>
-                            )}
-                          </div>
-                          {!feasible && infeasibleReasons[0] && (
-                            <p className="mt-0.5 text-[10.5px] text-[#8E5132]">
-                              {infeasibleReasons[0]}
-                            </p>
                           )}
-                        </td>
-                        <td className="px-4 py-3 text-right font-mono text-xs tabular-nums">
-                          {formatInr(row.computeCost)}
-                        </td>
-                        <td className="px-4 py-3 text-right font-mono text-xs tabular-nums">
-                          {formatInr(row.storageCost)}
-                        </td>
-                        <td className="px-4 py-3 text-right font-mono text-xs tabular-nums">
-                          {formatInr(row.transferCost)}
-                        </td>
-                        <td className="px-4 py-3 text-right font-mono text-sm font-semibold tabular-nums text-[#202332]">
-                          {formatInr(row.totalMonthlyCost)}
-                        </td>
-                        <td className="px-4 py-3 text-xs text-[#747783]">
-                          {row.notes}
+                          {!isLowestFeasible && isRawCheapest && (
+                            <span className="rounded-full border border-[#E7E4DE] bg-[#EFECE4] px-2 py-0.5 font-mono text-[10px] font-semibold uppercase text-[#747783]">
+                              Raw Lowest
+                            </span>
+                          )}
+                          {!feasible && (
+                            <span
+                              title={infeasibleReasons.join(" ")}
+                              className="rounded-full border border-[#B97A58]/50 bg-[#B97A58]/12 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase text-[#8E5132]"
+                            >
+                              Constraint Excluded
+                            </span>
+                          )}
+                        </div>
+                        {!feasible && infeasibleReasons[0] && (
+                          <p className="mt-0.5 text-[10.5px] text-[#8E5132]">
+                            {infeasibleReasons[0]}
+                          </p>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-right font-mono text-xs tabular-nums">
+                        {formatInr(row.computeCost)}
+                      </td>
+                      <td className="px-4 py-3 text-right font-mono text-xs tabular-nums">
+                        {formatInr(row.storageCost)}
+                      </td>
+                      <td className="px-4 py-3 text-right font-mono text-xs tabular-nums">
+                        {formatInr(row.transferCost)}
+                      </td>
+                      <td className="px-4 py-3 text-right font-mono text-sm font-semibold tabular-nums text-[#202332]">
+                        {formatInr(row.totalMonthlyCost)}
+                      </td>
+                      <td className="px-4 py-3 text-xs text-[#747783]">
+                        {row.notes}
+                      </td>
+                    </tr>
+                  );
+                };
+                return (
+                  <>
+                    <tbody className="divide-y divide-[#E7E4DE]/70">
+                      {feasibility.assessedOptions
+                        .filter(({ option }) => option.category !== "SaaS")
+                        .map(renderCostRow)}
+                    </tbody>
+                    <tbody className="divide-y divide-[#E7E4DE]/70 border-t-2 border-[#E7E4DE]">
+                      <tr className="bg-[#EFECE4]/85">
+                        <td
+                          colSpan={6}
+                          className="px-4 py-2 font-mono text-[10.5px] font-semibold uppercase tracking-wider text-[#747783]"
+                        >
+                          Not directly comparable — SaaS is priced per user, not per workload
                         </td>
                       </tr>
-                    );
-                  }
-                )}
-              </tbody>
+                      {feasibility.assessedOptions
+                        .filter(({ option }) => option.category === "SaaS")
+                        .map(renderCostRow)}
+                    </tbody>
+                  </>
+                );
+              })()}
             </table>
           </div>
         </section>
