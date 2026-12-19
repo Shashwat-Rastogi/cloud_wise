@@ -412,9 +412,9 @@ Converts a plain-English workload description into a structured `WorkloadInput` 
 
 ## 7. Important Links
 
-- **Live Demo URL:** `TBD — deploy on Vercel`
-- **`/health` Endpoint URL:** `TBD — <live-url>/health` (local: `http://localhost:3000/health`)
-- **GitHub Repository:** `https://github.com/Shashwat-Rastogi/cloud_wise`
+- **Live Demo URL:** https://cloud-wise-phi.vercel.app/
+- **`/health` Endpoint URL:** https://cloud-wise-phi.vercel.app/health
+- **GitHub Repository:** https://github.com/Shashwat-Rastogi/cloud_wise
 - **Demo Video Link:** `TBD`
 
 ---
