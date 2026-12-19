@@ -1,17 +1,203 @@
 @import "tailwindcss";
 
+@theme inline {
+  --font-serif: var(--font-instrument-serif), Georgia, "Times New Roman", serif;
+  --font-sans: var(--font-manrope), system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-ibm-plex-mono), ui-monospace, SFMono-Regular, monospace;
+
+  --color-ink: #202332;
+  --color-porcelain: #f6f3ed;
+  --color-ivory: #fbf9f5;
+  --color-linen: #efece4;
+  --color-lavender: #a39bc8;
+  --color-copper: #b97a58;
+  --color-eucalyptus: #91a697;
+  --color-graphite: #747783;
+  --color-mist: #e7e4de;
+}
+
+:root {
+  --cw-ink: #202332;
+  --cw-porcelain: #f6f3ed;
+  --cw-ivory: #fbf9f5;
+  --cw-linen: #efece4;
+  --cw-lavender: #a39bc8;
+  --cw-copper: #b97a58;
+  --cw-eucalyptus: #91a697;
+  --cw-graphite: #747783;
+  --cw-mist: #e7e4de;
+  --cw-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
+    background-color: var(--cw-porcelain);
+    color: var(--cw-ink);
   }
 
   body {
-    background-color: #f8fafc;
-    color: #0f172a;
+    background-color: var(--cw-porcelain);
+    color: var(--cw-ink);
+    font-family: var(--font-manrope), system-ui, sans-serif;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    overflow-x: hidden;
+  }
+
+  ::selection {
+    background-color: rgba(163, 155, 200, 0.28);
+    color: #202332;
   }
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* Editorial paper-grain texture overlay (subtle 2.5% opacity) */
+.cw-grain {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+  opacity: 0.028;
+}
+
+/* Editorial cards with restrained elevation & Mist Grey border transitions */
+.cw-card {
+  background-color: #fbf9f5;
+  border: 1px solid #e7e4de;
+  transition:
+    border-color 240ms var(--cw-ease),
+    box-shadow 240ms var(--cw-ease),
+    transform 240ms var(--cw-ease);
+}
+
+.cw-card:hover {
+  border-color: #d6d1c8;
+  box-shadow: 0 10px 28px -18px rgba(32, 35, 50, 0.16);
+}
+
+/* Formula panel subtle accent highlight on hover */
+.cw-formula-panel {
+  transition:
+    border-color 260ms var(--cw-ease),
+    box-shadow 260ms var(--cw-ease),
+    background-color 260ms var(--cw-ease);
+}
+
+.cw-formula-panel:hover {
+  border-color: #a39bc8;
+  box-shadow: 0 12px 30px -18px rgba(163, 155, 200, 0.35);
+}
+
+/* Navigation animated underline */
+.cw-nav-link {
+  position: relative;
+}
+
+.cw-nav-link::after {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 3px;
+  height: 1.5px;
+  background-color: #b97a58;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 240ms var(--cw-ease);
+}
+
+.cw-nav-link:hover::after,
+.cw-nav-link[data-active="true"]::after {
+  transform: scaleX(1);
+}
+
+/* Keyframes for intro choreography & infrastructure illustration */
+@keyframes cwFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes cwFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes cwNodePulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.72;
+  }
+  50% {
+    transform: scale(1.18);
+    opacity: 1;
+  }
+}
+
+@keyframes cwSignalDash {
+  to {
+    stroke-dashoffset: -48;
+  }
+}
+
+@keyframes cwFloatSlow {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+.cw-animate-fade-up {
+  animation: cwFadeUp 620ms var(--cw-ease) both;
+}
+
+.cw-animate-fade-in {
+  animation: cwFadeIn 500ms var(--cw-ease) both;
+}
+
+.cw-node-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cwNodePulse 3.6s ease-in-out infinite;
+}
+
+.cw-signal-dash {
+  animation: cwSignalDash 4.2s linear infinite;
+}
+
+.cw-float-slow {
+  animation: cwFloatSlow 5.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .cw-animate-fade-up,
+  .cw-animate-fade-in,
+  .cw-node-pulse,
+  .cw-signal-dash,
+  .cw-float-slow {
+    animation: none !important;
+  }
+
+  .cw-card,
+  .cw-formula-panel,
+  .cw-nav-link::after {
+    transition: none !important;
+  }
 }

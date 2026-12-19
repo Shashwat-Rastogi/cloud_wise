@@ -31,19 +31,29 @@ export default async function ScenarioPage({
 
   if (configErrorMessage) {
     return (
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-2xl rounded-2xl border border-amber-300 bg-amber-50 p-6 text-amber-950 shadow-sm">
-          <h1 className="text-lg font-bold">Database Configuration Required</h1>
-          <p className="mt-2 text-sm text-amber-900">{configErrorMessage}</p>
-          <p className="mt-2 text-xs text-amber-800">
-            Set <code className="rounded bg-amber-100 px-1 py-0.5">DATABASE_URL</code>{" "}
+      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-2xl rounded-2xl border border-[#B97A58]/50 bg-[#FBF9F5] p-8 text-[#202332] shadow-xs">
+          <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#B97A58]">
+            PERSISTENCE NOTICE
+          </p>
+          <h1 className="mt-1.5 font-serif text-3xl tracking-tight">
+            Database Configuration Required
+          </h1>
+          <p className="mt-3 text-sm leading-relaxed text-[#747783]">
+            {configErrorMessage}
+          </p>
+          <p className="mt-2 text-xs text-[#747783]">
+            Set{" "}
+            <code className="rounded border border-[#E7E4DE] bg-[#EFECE4] px-1.5 py-0.5 font-mono text-[#202332]">
+              DATABASE_URL
+            </code>{" "}
             in your environment variables to load persisted scenarios in strict
             database mode.
           </p>
-          <div className="mt-4">
+          <div className="mt-5">
             <Link
               href="/"
-              className="inline-flex items-center rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800"
+              className="inline-flex items-center rounded-full bg-[#202332] px-5 py-2.5 text-xs font-semibold text-[#F6F3ED] transition-colors hover:bg-[#2f3449]"
             >
               Back to CloudWise Advisor
             </Link>
@@ -58,7 +68,7 @@ export default async function ScenarioPage({
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <CloudWiseDashboard
         key={record.id}
         initialWorkload={record.workload}

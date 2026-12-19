@@ -1,19 +1,12 @@
 import Link from "next/link";
-import {
-  ArrowLeft,
-  Calculator,
-  Clock,
-  Cpu,
-  Database,
-  Layers,
-  ShieldCheck,
-  Sparkles,
-} from "lucide-react";
+import { ArrowLeft, Cpu, Layers, ShieldCheck, Sparkles, Clock } from "lucide-react";
 import {
   ABES_RATE_CARD,
   STUDENT_META,
   SYSTEM_PARAMS,
 } from "@/config/cloudwise";
+import { ScaleDelayDiagram } from "@/components/ScaleDelayDiagram";
+import { Reveal } from "@/components/MotionPrimitives";
 
 function formatInr(amount: number): string {
   return `₹${new Intl.NumberFormat("en-IN", {
@@ -97,530 +90,695 @@ export default function HowWeDecidePage() {
     ABES_RATE_CARD.onPremise.monthlyPowerAndUpkeep;
 
   return (
-    <div className="mx-auto max-w-6xl space-y-10 px-4 py-8 sm:px-6 lg:px-8">
-      {/* Header */}
-      <div className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-6 sm:flex-row sm:items-end">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600">
-            Transparent Decision Rulebook · {STUDENT_META.appName}
+    <div className="mx-auto max-w-6xl space-y-12 px-4 py-10 sm:px-6 lg:px-8">
+      {/* Editorial Page Header */}
+      <header className="flex flex-col justify-between gap-6 border-b border-[#E7E4DE] pb-8 sm:flex-row sm:items-end">
+        <div className="max-w-2xl">
+          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-[#B97A58]">
+            TRANSPARENT DECISION RULEBOOK · CLOUDWISE
           </p>
-          <h1 className="mt-1 text-3xl font-bold tracking-tight text-slate-900">
+          <h1 className="mt-2 font-serif text-4xl leading-none tracking-tight text-[#202332] sm:text-5xl">
             How We Decide
           </h1>
-          <p className="mt-2 max-w-2xl text-sm text-slate-600">
+          <p className="mt-3 text-sm leading-relaxed text-[#747783] sm:text-base">
             Every recommendation, instance count, SLA breach flag, and rupee
             estimate in {STUDENT_META.appName} comes directly from deterministic
             rules and{" "}
-            <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs font-semibold text-slate-800">
+            <code className="rounded border border-[#E7E4DE] bg-[#FBF9F5] px-1.5 py-0.5 font-mono text-xs font-medium text-[#202332]">
               src/config/cloudwise.ts
-            </code>
+            </code>{" "}
             — zero black-box weights.
           </p>
         </div>
+
         <Link
           href="/"
-          className="inline-flex items-center gap-2 self-start rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-xs transition-colors hover:bg-slate-50"
+          className="group inline-flex items-center gap-2 self-start rounded-full border border-[#E7E4DE] bg-[#FBF9F5] px-4 py-2 text-xs font-semibold text-[#202332] transition-all duration-200 hover:border-[#202332] hover:bg-white"
         >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          Back to Advisor
-        </Link>
-      </div>
-
-      {/* System Parameters & Instance Formula */}
-      <section aria-labelledby="system-params-heading" className="space-y-4">
-        <div className="flex items-center gap-2">
-          <Calculator className="h-5 w-5 text-indigo-600" aria-hidden="true" />
-          <h2
-            id="system-params-heading"
-            className="text-xl font-bold text-slate-900"
-          >
-            System Parameters &amp; Instance Sizing Formula
-          </h2>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-              Target Utilisation
-            </p>
-            <p className="mt-1 text-2xl font-bold text-indigo-600 tabular-nums">
-              {targetPct}%
-            </p>
-            <p className="mt-1 text-xs text-slate-600">
-              Effective capacity per instance is{" "}
-              <span className="font-semibold">capacity × 0.70</span> to keep
-              30% CPU headroom.
-            </p>
-          </div>
-
-          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-              Minimum Instances
-            </p>
-            <p className="mt-1 text-2xl font-bold text-slate-900 tabular-nums">
-              {SYSTEM_PARAMS.minimumInstances}
-            </p>
-            <p className="mt-1 text-xs text-slate-600">
-              At least {SYSTEM_PARAMS.minimumInstances} active instance runs
-              every hour, even when traffic is 0 req/s.
-            </p>
-          </div>
-
-          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-              Scale-Up Delay
-            </p>
-            <p className="mt-1 text-2xl font-bold text-amber-600 tabular-nums">
-              {SYSTEM_PARAMS.scaleUpDelayHours} hour
-            </p>
-            <p className="mt-1 text-xs text-slate-600">
-              Newly provisioned instances serve traffic only from the{" "}
-              <span className="font-semibold">next hour</span>.
-            </p>
-          </div>
-
-          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-              Billing Month
-            </p>
-            <p className="mt-1 text-2xl font-bold text-emerald-600 tabular-nums">
-              {SYSTEM_PARAMS.hoursPerMonth} hrs
-            </p>
-            <p className="mt-1 text-xs text-slate-600 tabular-nums">
-              {SYSTEM_PARAMS.hoursPerDay} hrs/day × {SYSTEM_PARAMS.daysPerMonth}{" "}
-              days/month.
-            </p>
-          </div>
-        </div>
-
-        <div className="grid gap-4 lg:grid-cols-2">
-          <div className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-5">
-            <div className="flex items-center gap-2 text-sm font-bold text-indigo-950">
-              <Cpu className="h-4 w-4 text-indigo-600" aria-hidden="true" />
-              Instance Sizing Formula
-            </div>
-            <div className="mt-3 rounded-lg border border-indigo-200 bg-white px-4 py-3 font-mono text-sm font-semibold text-indigo-900">
-              needed(h) = max({SYSTEM_PARAMS.minimumInstances}, ceil(rps(h) /
-              (capacity × {SYSTEM_PARAMS.targetUtilisation.toFixed(2)})))
-            </div>
-            <p className="mt-3 text-xs leading-relaxed text-slate-700">
-              <strong>Example:</strong> On a{" "}
-              <span className="font-semibold">VM Medium</span> (capacity{" "}
-              {ABES_RATE_CARD.iaas.medium.capacityRps} req/s), effective
-              capacity at {targetPct}% utilisation is{" "}
-              <span className="font-semibold tabular-nums">
-                {Math.round(
-                  ABES_RATE_CARD.iaas.medium.capacityRps *
-                    SYSTEM_PARAMS.targetUtilisation
-                )}{" "}
-                req/s
-              </span>
-              . At 320 req/s,{" "}
-              <code className="rounded bg-white px-1 py-0.5 font-mono">
-                ceil(320 / 140) = 3 instances
-              </code>
-              .
-            </p>
-          </div>
-
-          <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-5">
-            <div className="flex items-center gap-2 text-sm font-bold text-amber-950">
-              <Clock className="h-4 w-4 text-amber-600" aria-hidden="true" />
-              {SYSTEM_PARAMS.scaleUpDelayHours}-Hour Scale-Up Delay &amp; SLA
-              Breaches
-            </div>
-            <div className="mt-3 rounded-lg border border-amber-200 bg-white px-4 py-3 font-mono text-xs font-semibold text-amber-950 sm:text-sm">
-              active(h) = h === 0 ? needed(0) : min(needed(h), needed(h - 1))
-            </div>
-            <p className="mt-3 text-xs leading-relaxed text-slate-700">
-              When traffic jumps sharply from hour{" "}
-              <code className="font-mono">h - 1</code> to hour{" "}
-              <code className="font-mono">h</code>, extra instances take 1 hour
-              to boot and join the load balancer. If{" "}
-              <code className="font-mono">active(h) &lt; needed(h)</code>,
-              hour <code className="font-mono">h</code> is flagged as an{" "}
-              <span className="font-semibold text-rose-700">SLA breach</span>.
-              Enabling the optional{" "}
-              <span className="font-semibold">Proactive +1 Standby Buffer</span>{" "}
-              keeps <code className="font-mono">+1</code> warm instance online
-              every hour to absorb sudden spikes.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* Service Model Rules (S1-S3) */}
-      <section aria-labelledby="service-rules-heading" className="space-y-4">
-        <div className="flex items-center gap-2">
-          <Layers className="h-5 w-5 text-indigo-600" aria-hidden="true" />
-          <h2
-            id="service-rules-heading"
-            className="text-xl font-bold text-slate-900"
-          >
-            Service Model Decision Rules (S1–S3)
-          </h2>
-        </div>
-
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
-          <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-            <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-600">
-              <tr>
-                <th scope="col" className="px-4 py-3">
-                  Rule
-                </th>
-                <th scope="col" className="px-4 py-3">
-                  Condition
-                </th>
-                <th scope="col" className="px-4 py-3">
-                  Outcome
-                </th>
-                <th scope="col" className="px-4 py-3">
-                  Explanation
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {SERVICE_RULES.map((rule) => (
-                <tr key={rule.id} className="hover:bg-slate-50/70">
-                  <td className="whitespace-nowrap px-4 py-3.5 align-top">
-                    <span className="inline-flex items-center rounded-md bg-indigo-50 px-2 py-0.5 text-xs font-bold text-indigo-700">
-                      {rule.id}
-                    </span>
-                    <p className="mt-1 font-semibold text-slate-900">
-                      {rule.title}
-                    </p>
-                  </td>
-                  <td className="px-4 py-3.5 align-top">
-                    <code className="rounded bg-slate-100 px-2 py-1 text-xs font-medium text-slate-800">
-                      {rule.condition}
-                    </code>
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-3.5 align-top font-semibold text-emerald-700">
-                    {rule.outcome}
-                  </td>
-                  <td className="px-4 py-3.5 align-top text-xs leading-relaxed text-slate-600">
-                    {rule.rationale}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      {/* Deployment Model Rules (D1-D4) */}
-      <section aria-labelledby="deployment-rules-heading" className="space-y-4">
-        <div className="flex items-center gap-2">
-          <ShieldCheck
-            className="h-5 w-5 text-emerald-600"
+          <ArrowLeft
+            className="h-3.5 w-3.5 transition-transform duration-200 group-hover:-translate-x-0.5"
             aria-hidden="true"
           />
-          <h2
-            id="deployment-rules-heading"
-            className="text-xl font-bold text-slate-900"
-          >
-            Deployment Model Decision Rules (D1–D4)
-          </h2>
-        </div>
+          <span>Back to Advisor</span>
+        </Link>
+      </header>
 
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
-          <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-            <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-600">
-              <tr>
-                <th scope="col" className="px-4 py-3">
-                  Rule
-                </th>
-                <th scope="col" className="px-4 py-3">
-                  Condition
-                </th>
-                <th scope="col" className="px-4 py-3">
-                  Outcome
-                </th>
-                <th scope="col" className="px-4 py-3">
-                  Explanation
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {DEPLOYMENT_RULES.map((rule) => (
-                <tr key={rule.id} className="hover:bg-slate-50/70">
-                  <td className="whitespace-nowrap px-4 py-3.5 align-top">
-                    <span className="inline-flex items-center rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-bold text-emerald-700">
-                      {rule.id}
-                    </span>
-                    <p className="mt-1 font-semibold text-slate-900">
-                      {rule.title}
-                    </p>
-                  </td>
-                  <td className="px-4 py-3.5 align-top">
-                    <code className="rounded bg-slate-100 px-2 py-1 text-xs font-medium text-slate-800">
-                      {rule.condition}
-                    </code>
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-3.5 align-top font-semibold text-indigo-700">
-                    {rule.outcome}
-                  </td>
-                  <td className="px-4 py-3.5 align-top text-xs leading-relaxed text-slate-600">
-                    {rule.rationale}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
+      {/* Section 01: Asymmetric System Parameters */}
+      <Reveal>
+        <section aria-labelledby="system-params-heading" className="space-y-6">
+          <div className="flex items-baseline justify-between border-b border-[#E7E4DE] pb-3">
+            <div>
+              <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#747783]">
+                01 / INVARIANT CONSTANTS
+              </span>
+              <h2
+                id="system-params-heading"
+                className="mt-1 font-serif text-2xl tracking-tight text-[#202332] sm:text-3xl"
+              >
+                System Parameters &amp; Sizing Mechanics
+              </h2>
+            </div>
+            <span className="hidden font-mono text-[11px] text-[#747783] sm:inline">
+              ABES CLOUD SPECIFICATION
+            </span>
+          </div>
 
-      {/* Complete ABES Cloud Rate Card */}
-      <section aria-labelledby="rate-card-heading" className="space-y-4">
-        <div className="flex items-center gap-2">
-          <Database className="h-5 w-5 text-indigo-600" aria-hidden="true" />
-          <h2
-            id="rate-card-heading"
-            className="text-xl font-bold text-slate-900"
-          >
-            Complete ABES Cloud Rate Card (Simulated INR)
-          </h2>
-        </div>
+          {/* Deliberately varied 4 parameter cards */}
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-12">
+            {/* 1. Target Utilisation — Midnight Ink anchor card (4 cols) */}
+            <div className="flex flex-col justify-between rounded-2xl border border-[#202332] bg-[#202332] p-6 text-[#F6F3ED] transition-transform duration-200 hover:-translate-y-0.5 lg:col-span-4">
+              <div>
+                <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.16em] text-[#A39BC8]">
+                  <span>Target Utilisation</span>
+                  <span>HEADROOM 30%</span>
+                </div>
+                <p className="mt-3 font-serif text-5xl leading-none tracking-tight text-[#F6F3ED] tabular-nums">
+                  {targetPct}%
+                </p>
+              </div>
+              <div className="mt-5 space-y-2">
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#F6F3ED]/15">
+                  <div
+                    className="h-full rounded-full bg-[#A39BC8]"
+                    style={{ width: `${targetPct}%` }}
+                  />
+                </div>
+                <p className="text-xs leading-relaxed text-[#F6F3ED]/75">
+                  Effective capacity per instance is{" "}
+                  <span className="font-mono text-[#F6F3ED]">
+                    capacity × 0.70
+                  </span>{" "}
+                  to reserve 30% CPU burst margin.
+                </p>
+              </div>
+            </div>
 
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-              <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-600">
-                <tr>
-                  <th scope="col" className="px-4 py-3">
-                    Service / Tier
-                  </th>
-                  <th scope="col" className="px-4 py-3">
-                    Specs
-                  </th>
-                  <th scope="col" className="px-4 py-3 text-right">
-                    Raw Capacity
-                  </th>
-                  <th scope="col" className="px-4 py-3 text-right">
-                    Effective ({targetPct}%)
-                  </th>
-                  <th scope="col" className="px-4 py-3 text-right">
-                    Rate
-                  </th>
-                  <th scope="col" className="px-4 py-3">
-                    Billing Rule
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {iaasSizes.map((vm) => (
-                  <tr key={vm.key} className="hover:bg-slate-50/70">
-                    <td className="px-4 py-3 font-semibold text-slate-900">
-                      {vm.label}
-                    </td>
-                    <td className="px-4 py-3 text-slate-600 tabular-nums">
-                      {vm.vcpu} vCPU · {vm.ramGb} GB RAM
-                    </td>
-                    <td className="px-4 py-3 text-right text-slate-700 tabular-nums">
-                      {vm.capacityRps} req/s
-                    </td>
-                    <td className="px-4 py-3 text-right font-medium text-indigo-700 tabular-nums">
+            {/* 2. Minimum Instances — Minimalist numeric card (2 cols) */}
+            <div className="cw-card flex flex-col justify-between rounded-2xl p-6 lg:col-span-2">
+              <div>
+                <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#747783]">
+                  Min Instances
+                </span>
+                <p className="mt-3 font-serif text-5xl leading-none text-[#202332] tabular-nums">
+                  {SYSTEM_PARAMS.minimumInstances}
+                </p>
+              </div>
+              <div className="mt-4 border-t border-[#E7E4DE] pt-3">
+                <div className="mb-1.5 flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full bg-[#91A697]" />
+                  <span className="font-mono text-[10px] text-[#3D5A45]">
+                    ALWAYS WARM
+                  </span>
+                </div>
+                <p className="text-xs leading-relaxed text-[#747783]">
+                  Floor active at every hour, even at 0 req/s.
+                </p>
+              </div>
+            </div>
+
+            {/* 3. Scale-Up Delay — Antique Copper accent rule card (3 cols) */}
+            <div className="cw-card flex flex-col justify-between rounded-2xl border-l-2 border-l-[#B97A58] p-6 lg:col-span-3">
+              <div>
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#B97A58]">
+                    Scale-Up Delay
+                  </span>
+                  <span className="rounded-full bg-[#B97A58]/12 px-2 py-0.5 font-mono text-[10px] font-semibold text-[#B97A58]">
+                    +1h LAG
+                  </span>
+                </div>
+                <p className="mt-3 font-serif text-4xl leading-none text-[#202332] tabular-nums">
+                  {SYSTEM_PARAMS.scaleUpDelayHours}{" "}
+                  <span className="text-2xl text-[#747783]">hour</span>
+                </p>
+              </div>
+              <p className="mt-4 border-t border-[#E7E4DE] pt-3 text-xs leading-relaxed text-[#747783]">
+                Newly provisioned instances join routing and serve traffic only
+                from the <strong className="text-[#202332]">next hour</strong>.
+              </p>
+            </div>
+
+            {/* 4. Billing Month — Eucalyptus accent card (3 cols) */}
+            <div className="cw-card flex flex-col justify-between rounded-2xl border-t-2 border-t-[#91A697] p-6 lg:col-span-3">
+              <div>
+                <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#3D5A45]">
+                  Billing Month
+                </span>
+                <p className="mt-3 font-serif text-4xl leading-none text-[#202332] tabular-nums">
+                  {SYSTEM_PARAMS.hoursPerMonth}{" "}
+                  <span className="text-2xl text-[#747783]">hrs</span>
+                </p>
+              </div>
+              <div className="mt-4 border-t border-[#E7E4DE] pt-3">
+                <span className="inline-block rounded bg-[#EFECE4] px-2 py-0.5 font-mono text-[11px] font-medium text-[#202332] tabular-nums">
+                  {SYSTEM_PARAMS.hoursPerDay} hrs/day ×{" "}
+                  {SYSTEM_PARAMS.daysPerMonth} days
+                </span>
+                <p className="mt-1.5 text-xs text-[#747783]">
+                  Standardized 30-day cycle across all plans.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Instance Sizing Formula + Scale-Up Delay & SLA Breaches */}
+          <div className="grid gap-6 lg:grid-cols-12">
+            {/* Technical Formula Panel */}
+            <div className="cw-formula-panel rounded-2xl border border-[#E7E4DE] bg-[#FBF9F5] p-6 lg:col-span-5">
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#202332]">
+                  <Cpu className="h-4 w-4 text-[#A39BC8]" aria-hidden="true" />
+                  Instance Sizing Formula
+                </span>
+                <span className="font-mono text-[10px] text-[#747783]">
+                  EQ. 01
+                </span>
+              </div>
+
+              <div className="mt-4 rounded-xl border border-[#E7E4DE] bg-[#202332] px-4 py-4 font-mono text-xs leading-relaxed text-[#F6F3ED] sm:text-sm">
+                <span className="text-[#A39BC8]">needed</span>(h) = max(
+                <span className="text-[#91A697]">
+                  {SYSTEM_PARAMS.minimumInstances}
+                </span>
+                , ceil(rps(h) / (capacity ×{" "}
+                <span className="text-[#B97A58]">
+                  {SYSTEM_PARAMS.targetUtilisation.toFixed(2)}
+                </span>
+                )))
+              </div>
+
+              {/* Worked Example Panel */}
+              <div className="mt-4 rounded-xl border border-[#E7E4DE] bg-[#F6F3ED] p-4">
+                <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#747783]">
+                  Worked Example
+                </p>
+                <dl className="mt-2.5 space-y-2 text-xs">
+                  <div className="flex items-center justify-between border-b border-[#E7E4DE] pb-1.5">
+                    <dt className="text-[#747783]">VM Medium capacity</dt>
+                    <dd className="font-mono font-medium text-[#202332]">
+                      {ABES_RATE_CARD.iaas.medium.capacityRps} req/s
+                    </dd>
+                  </div>
+                  <div className="flex items-center justify-between border-b border-[#E7E4DE] pb-1.5">
+                    <dt className="text-[#747783]">
+                      Effective capacity ({targetPct}%)
+                    </dt>
+                    <dd className="font-mono font-medium text-[#202332]">
                       {Math.round(
-                        vm.capacityRps * SYSTEM_PARAMS.targetUtilisation
+                        ABES_RATE_CARD.iaas.medium.capacityRps *
+                          SYSTEM_PARAMS.targetUtilisation
+                      )}{" "}
+                      req/s
+                    </dd>
+                  </div>
+                  <div className="flex items-center justify-between pt-0.5">
+                    <dt className="font-semibold text-[#202332]">
+                      At 320 req/s
+                    </dt>
+                    <dd className="rounded bg-[#EFECE4] px-2 py-0.5 font-mono font-semibold text-[#B97A58]">
+                      ceil(320 / 140) = 3 instances
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+            </div>
+
+            {/* Scale-up Delay & SLA Breaches Panel */}
+            <div className="cw-formula-panel rounded-2xl border border-[#E7E4DE] bg-[#FBF9F5] p-6 lg:col-span-7">
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#202332]">
+                  <Clock
+                    className="h-4 w-4 text-[#B97A58]"
+                    aria-hidden="true"
+                  />
+                  {SYSTEM_PARAMS.scaleUpDelayHours}-Hour Scale-Up Delay &amp; SLA
+                  Breaches
+                </span>
+                <span className="font-mono text-[10px] text-[#747783]">
+                  EQ. 02
+                </span>
+              </div>
+
+              <div className="mt-4 rounded-xl border border-[#E7E4DE] bg-[#202332] px-4 py-4 font-mono text-xs leading-relaxed text-[#F6F3ED] sm:text-sm">
+                <span className="text-[#91A697]">active</span>(h) = h === 0 ?{" "}
+                needed(0) : min(needed(h),{" "}
+                <span className="text-[#B97A58]">needed(h - 1)</span>)
+              </div>
+
+              <p className="mt-3 text-xs leading-relaxed text-[#747783]">
+                When demand surges from hour{" "}
+                <code className="font-mono text-[#202332]">h - 1</code> to hour{" "}
+                <code className="font-mono text-[#202332]">h</code>, extra
+                instances require 1 hour to boot and join the load balancer. Any
+                hour where{" "}
+                <code className="font-mono text-[#202332]">
+                  active(h) &lt; needed(h)
+                </code>{" "}
+                triggers an{" "}
+                <span className="font-semibold text-[#B97A58]">SLA breach</span>
+                .
+              </p>
+
+              {/* Animated 4-hour delay timeline diagram */}
+              <ScaleDelayDiagram />
+
+              {/* Distinct Proactive +1 Standby Buffer callout */}
+              <div className="mt-4 flex items-start gap-3 rounded-xl border border-[#91A697]/60 bg-[#91A697]/12 px-4 py-3">
+                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#91A697] text-[10px] font-bold text-[#FBF9F5]">
+                  +1
+                </span>
+                <div className="text-xs leading-relaxed text-[#202332]">
+                  <span className="font-semibold">
+                    Optional Proactive +1 Standby Buffer:
+                  </span>{" "}
+                  <span className="text-[#747783]">
+                    Keeps one warm extra instance online every hour to absorb
+                    sudden spikes and mitigate scale-up lag at predictable
+                    marginal cost.
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </Reveal>
+
+      {/* Section 02: Service Model Rules */}
+      <Reveal delayMs={60}>
+        <section aria-labelledby="service-rules-heading" className="space-y-4">
+          <div className="flex items-center justify-between border-b border-[#E7E4DE] pb-3">
+            <div>
+              <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#747783]">
+                02 / SERVICE TAXONOMY
+              </span>
+              <h2
+                id="service-rules-heading"
+                className="mt-1 flex items-center gap-2 font-serif text-2xl tracking-tight text-[#202332] sm:text-3xl"
+              >
+                <Layers className="h-5 w-5 text-[#A39BC8]" aria-hidden="true" />
+                Service Model Decision Rules (S1–S3)
+              </h2>
+            </div>
+          </div>
+
+          <div className="cw-card overflow-hidden rounded-2xl">
+            <div className="overflow-x-auto">
+              <table className="min-w-full divide-y divide-[#E7E4DE] text-left text-sm">
+                <thead className="bg-[#EFECE4]/70 font-mono text-[11px] font-medium uppercase tracking-wider text-[#747783]">
+                  <tr>
+                    <th scope="col" className="px-5 py-3.5">
+                      Rule
+                    </th>
+                    <th scope="col" className="px-5 py-3.5">
+                      Condition
+                    </th>
+                    <th scope="col" className="px-5 py-3.5">
+                      Outcome
+                    </th>
+                    <th scope="col" className="px-5 py-3.5">
+                      Explanation
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E7E4DE]/70">
+                  {SERVICE_RULES.map((rule) => (
+                    <tr
+                      key={rule.id}
+                      className="transition-colors hover:bg-[#F6F3ED]/70"
+                    >
+                      <td className="whitespace-nowrap px-5 py-4 align-top">
+                        <span className="inline-flex items-center rounded border border-[#A39BC8]/50 bg-[#A39BC8]/15 px-2 py-0.5 font-mono text-[11px] font-semibold text-[#202332]">
+                          {rule.id}
+                        </span>
+                        <p className="mt-1.5 font-semibold text-[#202332]">
+                          {rule.title}
+                        </p>
+                      </td>
+                      <td className="px-5 py-4 align-top">
+                        <code className="inline-block rounded border border-[#E7E4DE] bg-[#F6F3ED] px-2.5 py-1 font-mono text-xs text-[#202332]">
+                          {rule.condition}
+                        </code>
+                      </td>
+                      <td className="whitespace-nowrap px-5 py-4 align-top font-mono text-xs font-semibold text-[#3D5A45]">
+                        {rule.outcome}
+                      </td>
+                      <td className="px-5 py-4 align-top text-xs leading-relaxed text-[#747783]">
+                        {rule.rationale}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </Reveal>
+
+      {/* Section 03: Deployment Model Rules */}
+      <Reveal delayMs={80}>
+        <section
+          aria-labelledby="deployment-rules-heading"
+          className="space-y-4"
+        >
+          <div className="flex items-center justify-between border-b border-[#E7E4DE] pb-3">
+            <div>
+              <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#747783]">
+                03 / TOPOLOGY PLACEMENT
+              </span>
+              <h2
+                id="deployment-rules-heading"
+                className="mt-1 flex items-center gap-2 font-serif text-2xl tracking-tight text-[#202332] sm:text-3xl"
+              >
+                <ShieldCheck
+                  className="h-5 w-5 text-[#91A697]"
+                  aria-hidden="true"
+                />
+                Deployment Model Decision Rules (D1–D4)
+              </h2>
+            </div>
+          </div>
+
+          <div className="cw-card overflow-hidden rounded-2xl">
+            <div className="overflow-x-auto">
+              <table className="min-w-full divide-y divide-[#E7E4DE] text-left text-sm">
+                <thead className="bg-[#EFECE4]/70 font-mono text-[11px] font-medium uppercase tracking-wider text-[#747783]">
+                  <tr>
+                    <th scope="col" className="px-5 py-3.5">
+                      Rule
+                    </th>
+                    <th scope="col" className="px-5 py-3.5">
+                      Condition
+                    </th>
+                    <th scope="col" className="px-5 py-3.5">
+                      Outcome
+                    </th>
+                    <th scope="col" className="px-5 py-3.5">
+                      Explanation
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E7E4DE]/70">
+                  {DEPLOYMENT_RULES.map((rule) => (
+                    <tr
+                      key={rule.id}
+                      className="transition-colors hover:bg-[#F6F3ED]/70"
+                    >
+                      <td className="whitespace-nowrap px-5 py-4 align-top">
+                        <span className="inline-flex items-center rounded border border-[#91A697]/60 bg-[#91A697]/15 px-2 py-0.5 font-mono text-[11px] font-semibold text-[#202332]">
+                          {rule.id}
+                        </span>
+                        <p className="mt-1.5 font-semibold text-[#202332]">
+                          {rule.title}
+                        </p>
+                      </td>
+                      <td className="px-5 py-4 align-top">
+                        <code className="inline-block rounded border border-[#E7E4DE] bg-[#F6F3ED] px-2.5 py-1 font-mono text-xs text-[#202332]">
+                          {rule.condition}
+                        </code>
+                      </td>
+                      <td className="whitespace-nowrap px-5 py-4 align-top font-mono text-xs font-semibold text-[#B97A58]">
+                        {rule.outcome}
+                      </td>
+                      <td className="px-5 py-4 align-top text-xs leading-relaxed text-[#747783]">
+                        {rule.rationale}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </Reveal>
+
+      {/* Section 04: Complete ABES Cloud Rate Card */}
+      <Reveal delayMs={100}>
+        <section aria-labelledby="rate-card-heading" className="space-y-4">
+          <div className="flex items-center justify-between border-b border-[#E7E4DE] pb-3">
+            <div>
+              <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#747783]">
+                04 / FICTIONAL RATE CARD
+              </span>
+              <h2
+                id="rate-card-heading"
+                className="mt-1 font-serif text-2xl tracking-tight text-[#202332] sm:text-3xl"
+              >
+                Complete ABES Cloud Rate Card (Simulated INR)
+              </h2>
+            </div>
+          </div>
+
+          <div className="cw-card overflow-hidden rounded-2xl">
+            <div className="overflow-x-auto">
+              <table className="min-w-full divide-y divide-[#E7E4DE] text-left text-sm">
+                <thead className="bg-[#EFECE4]/70 font-mono text-[11px] font-medium uppercase tracking-wider text-[#747783]">
+                  <tr>
+                    <th scope="col" className="px-5 py-3.5">
+                      Service / Tier
+                    </th>
+                    <th scope="col" className="px-5 py-3.5">
+                      Specs
+                    </th>
+                    <th scope="col" className="px-5 py-3.5 text-right">
+                      Raw Capacity
+                    </th>
+                    <th scope="col" className="px-5 py-3.5 text-right">
+                      Effective ({targetPct}%)
+                    </th>
+                    <th scope="col" className="px-5 py-3.5 text-right">
+                      Rate
+                    </th>
+                    <th scope="col" className="px-5 py-3.5">
+                      Billing Rule
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E7E4DE]/70">
+                  {iaasSizes.map((vm) => (
+                    <tr
+                      key={vm.key}
+                      className="transition-colors hover:bg-[#F6F3ED]/70"
+                    >
+                      <td className="px-5 py-3.5 font-semibold text-[#202332]">
+                        {vm.label}
+                      </td>
+                      <td className="px-5 py-3.5 font-mono text-xs text-[#747783] tabular-nums">
+                        {vm.vcpu} vCPU · {vm.ramGb} GB RAM
+                      </td>
+                      <td className="px-5 py-3.5 text-right font-mono text-xs text-[#202332] tabular-nums">
+                        {vm.capacityRps} req/s
+                      </td>
+                      <td className="px-5 py-3.5 text-right font-mono text-xs font-semibold text-[#5F578A] tabular-nums">
+                        {Math.round(
+                          vm.capacityRps * SYSTEM_PARAMS.targetUtilisation
+                        )}{" "}
+                        req/s
+                      </td>
+                      <td className="px-5 py-3.5 text-right font-mono text-sm font-semibold text-[#202332] tabular-nums">
+                        {formatInr(vm.pricePerHour)}/hr
+                      </td>
+                      <td className="px-5 py-3.5 text-xs text-[#747783]">
+                        On-Demand hourly ({SYSTEM_PARAMS.daysPerMonth} days/mo)
+                      </td>
+                    </tr>
+                  ))}
+
+                  <tr className="bg-[#A39BC8]/10 transition-colors hover:bg-[#A39BC8]/16">
+                    <td className="px-5 py-3.5 font-semibold text-[#202332]">
+                      Reserved IaaS ({reservedPct}% Discount)
+                    </td>
+                    <td className="px-5 py-3.5 text-xs text-[#747783]">
+                      Selected VM tier (Small / Medium / Large)
+                    </td>
+                    <td className="px-5 py-3.5 text-right font-mono text-xs text-[#202332] tabular-nums">
+                      100 / 200 / 400 req/s
+                    </td>
+                    <td className="px-5 py-3.5 text-right font-mono text-xs font-semibold text-[#5F578A] tabular-nums">
+                      70 / 140 / 280 req/s
+                    </td>
+                    <td className="px-5 py-3.5 text-right font-mono text-xs font-semibold text-[#202332] tabular-nums">
+                      {formatInr(
+                        ABES_RATE_CARD.iaas.small.pricePerHour *
+                          (1 - ABES_RATE_CARD.reservedIaasDiscount)
+                      )}{" "}
+                      /{" "}
+                      {formatInr(
+                        ABES_RATE_CARD.iaas.medium.pricePerHour *
+                          (1 - ABES_RATE_CARD.reservedIaasDiscount)
+                      )}{" "}
+                      /{" "}
+                      {formatInr(
+                        ABES_RATE_CARD.iaas.large.pricePerHour *
+                          (1 - ABES_RATE_CARD.reservedIaasDiscount)
+                      )}
+                      /hr
+                    </td>
+                    <td className="px-5 py-3.5 text-xs text-[#747783]">
+                      {reservedPct}% off On-Demand; billed for all{" "}
+                      {SYSTEM_PARAMS.hoursPerMonth} hrs/month at peak instance
+                      count
+                    </td>
+                  </tr>
+
+                  <tr className="transition-colors hover:bg-[#F6F3ED]/70">
+                    <td className="px-5 py-3.5 font-semibold text-[#202332]">
+                      {ABES_RATE_CARD.paas.label}
+                    </td>
+                    <td className="px-5 py-3.5 text-xs text-[#747783]">
+                      Managed Auto-Scaling Runtime
+                    </td>
+                    <td className="px-5 py-3.5 text-right font-mono text-xs text-[#202332] tabular-nums">
+                      {ABES_RATE_CARD.paas.capacityRps} req/s
+                    </td>
+                    <td className="px-5 py-3.5 text-right font-mono text-xs font-semibold text-[#5F578A] tabular-nums">
+                      {Math.round(
+                        ABES_RATE_CARD.paas.capacityRps *
+                          SYSTEM_PARAMS.targetUtilisation
                       )}{" "}
                       req/s
                     </td>
-                    <td className="px-4 py-3 text-right font-semibold text-slate-900 tabular-nums">
-                      {formatInr(vm.pricePerHour)}/hr
+                    <td className="px-5 py-3.5 text-right font-mono text-sm font-semibold text-[#202332] tabular-nums">
+                      {formatInr(ABES_RATE_CARD.paas.pricePerHour)}/hr
                     </td>
-                    <td className="px-4 py-3 text-xs text-slate-600">
-                      On-Demand hourly ({SYSTEM_PARAMS.daysPerMonth} days/mo)
+                    <td className="px-5 py-3.5 text-xs text-[#747783]">
+                      Elastic hourly instance billing
                     </td>
                   </tr>
-                ))}
 
-                <tr className="bg-indigo-50/30 hover:bg-indigo-50/50">
-                  <td className="px-4 py-3 font-semibold text-slate-900">
-                    Reserved IaaS ({reservedPct}% Discount)
-                  </td>
-                  <td className="px-4 py-3 text-slate-600">
-                    Selected VM tier (Small / Medium / Large)
-                  </td>
-                  <td className="px-4 py-3 text-right text-slate-700 tabular-nums">
-                    100 / 200 / 400 req/s
-                  </td>
-                  <td className="px-4 py-3 text-right font-medium text-indigo-700 tabular-nums">
-                    70 / 140 / 280 req/s
-                  </td>
-                  <td className="px-4 py-3 text-right font-semibold text-slate-900 tabular-nums">
-                    {formatInr(
-                      ABES_RATE_CARD.iaas.small.pricePerHour *
-                        (1 - ABES_RATE_CARD.reservedIaasDiscount)
-                    )}{" "}
-                    /{" "}
-                    {formatInr(
-                      ABES_RATE_CARD.iaas.medium.pricePerHour *
-                        (1 - ABES_RATE_CARD.reservedIaasDiscount)
-                    )}{" "}
-                    /{" "}
-                    {formatInr(
-                      ABES_RATE_CARD.iaas.large.pricePerHour *
-                        (1 - ABES_RATE_CARD.reservedIaasDiscount)
-                    )}
-                    /hr
-                  </td>
-                  <td className="px-4 py-3 text-xs text-slate-600">
-                    {reservedPct}% off On-Demand; billed for all{" "}
-                    {SYSTEM_PARAMS.hoursPerMonth} hrs/month at peak instance
-                    count
-                  </td>
-                </tr>
+                  <tr className="transition-colors hover:bg-[#F6F3ED]/70">
+                    <td className="px-5 py-3.5 font-semibold text-[#202332]">
+                      {ABES_RATE_CARD.saas.label}
+                    </td>
+                    <td className="px-5 py-3.5 text-xs text-[#747783]">
+                      Turnkey Hosted Application
+                    </td>
+                    <td className="px-5 py-3.5 text-right font-mono text-xs text-[#747783]">
+                      —
+                    </td>
+                    <td className="px-5 py-3.5 text-right font-mono text-xs text-[#747783]">
+                      —
+                    </td>
+                    <td className="px-5 py-3.5 text-right font-mono text-sm font-semibold text-[#202332] tabular-nums">
+                      {formatInr(ABES_RATE_CARD.saas.pricePerUserPerMonth)}
+                      /user/mo
+                    </td>
+                    <td className="px-5 py-3.5 text-xs text-[#747783]">
+                      Flat per-user monthly subscription + storage &amp; transfer
+                    </td>
+                  </tr>
 
-                <tr className="hover:bg-slate-50/70">
-                  <td className="px-4 py-3 font-semibold text-slate-900">
-                    {ABES_RATE_CARD.paas.label}
-                  </td>
-                  <td className="px-4 py-3 text-slate-600">
-                    Managed Auto-Scaling Runtime
-                  </td>
-                  <td className="px-4 py-3 text-right text-slate-700 tabular-nums">
-                    {ABES_RATE_CARD.paas.capacityRps} req/s
-                  </td>
-                  <td className="px-4 py-3 text-right font-medium text-indigo-700 tabular-nums">
-                    {Math.round(
-                      ABES_RATE_CARD.paas.capacityRps *
-                        SYSTEM_PARAMS.targetUtilisation
-                    )}{" "}
-                    req/s
-                  </td>
-                  <td className="px-4 py-3 text-right font-semibold text-slate-900 tabular-nums">
-                    {formatInr(ABES_RATE_CARD.paas.pricePerHour)}/hr
-                  </td>
-                  <td className="px-4 py-3 text-xs text-slate-600">
-                    Elastic hourly instance billing
-                  </td>
-                </tr>
-
-                <tr className="hover:bg-slate-50/70">
-                  <td className="px-4 py-3 font-semibold text-slate-900">
-                    {ABES_RATE_CARD.saas.label}
-                  </td>
-                  <td className="px-4 py-3 text-slate-600">
-                    Turnkey Hosted Application
-                  </td>
-                  <td className="px-4 py-3 text-right text-slate-500">—</td>
-                  <td className="px-4 py-3 text-right text-slate-500">—</td>
-                  <td className="px-4 py-3 text-right font-semibold text-slate-900 tabular-nums">
-                    {formatInr(ABES_RATE_CARD.saas.pricePerUserPerMonth)}
-                    /user/mo
-                  </td>
-                  <td className="px-4 py-3 text-xs text-slate-600">
-                    Flat per-user monthly subscription + storage &amp; transfer
-                  </td>
-                </tr>
-
-                <tr className="hover:bg-slate-50/70">
-                  <td className="px-4 py-3 font-semibold text-slate-900">
-                    {ABES_RATE_CARD.onPremise.label}
-                  </td>
-                  <td className="px-4 py-3 text-slate-600">
-                    Campus Hardware CapEx + Upkeep
-                  </td>
-                  <td className="px-4 py-3 text-right text-slate-700 tabular-nums">
-                    {ABES_RATE_CARD.onPremise.capacityRps} req/s
-                  </td>
-                  <td className="px-4 py-3 text-right font-medium text-indigo-700 tabular-nums">
-                    {Math.round(
-                      ABES_RATE_CARD.onPremise.capacityRps *
-                        SYSTEM_PARAMS.targetUtilisation
-                    )}{" "}
-                    req/s
-                  </td>
-                  <td className="px-4 py-3 text-right font-semibold text-slate-900 tabular-nums">
-                    {formatInr(onPremAmortizedMonthly)}/mo
-                  </td>
-                  <td className="px-4 py-3 text-xs text-slate-600">
-                    {formatInr(ABES_RATE_CARD.onPremise.oneTimeCost)} ÷{" "}
-                    {ABES_RATE_CARD.onPremise.amortizationMonths} mo +{" "}
-                    {formatInr(ABES_RATE_CARD.onPremise.monthlyPowerAndUpkeep)}
-                    /mo upkeep per server (₹0 cloud storage/egress)
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-
-          <div className="grid gap-4 border-t border-slate-200 bg-slate-50/70 px-4 py-4 sm:grid-cols-2">
-            <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-4 py-3">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                  Cloud Storage
-                </p>
-                <p className="text-xs text-slate-600">
-                  Applied to all cloud options (IaaS / PaaS / SaaS)
-                </p>
-              </div>
-              <span className="text-base font-bold text-slate-900 tabular-nums">
-                {formatInr(ABES_RATE_CARD.storagePerGbMonth)}/GB-mo
-              </span>
+                  <tr className="transition-colors hover:bg-[#F6F3ED]/70">
+                    <td className="px-5 py-3.5 font-semibold text-[#202332]">
+                      {ABES_RATE_CARD.onPremise.label}
+                    </td>
+                    <td className="px-5 py-3.5 text-xs text-[#747783]">
+                      Campus Hardware CapEx + Upkeep
+                    </td>
+                    <td className="px-5 py-3.5 text-right font-mono text-xs text-[#202332] tabular-nums">
+                      {ABES_RATE_CARD.onPremise.capacityRps} req/s
+                    </td>
+                    <td className="px-5 py-3.5 text-right font-mono text-xs font-semibold text-[#5F578A] tabular-nums">
+                      {Math.round(
+                        ABES_RATE_CARD.onPremise.capacityRps *
+                          SYSTEM_PARAMS.targetUtilisation
+                      )}{" "}
+                      req/s
+                    </td>
+                    <td className="px-5 py-3.5 text-right font-mono text-sm font-semibold text-[#202332] tabular-nums">
+                      {formatInr(onPremAmortizedMonthly)}/mo
+                    </td>
+                    <td className="px-5 py-3.5 text-xs text-[#747783]">
+                      {formatInr(ABES_RATE_CARD.onPremise.oneTimeCost)} ÷{" "}
+                      {ABES_RATE_CARD.onPremise.amortizationMonths} mo +{" "}
+                      {formatInr(
+                        ABES_RATE_CARD.onPremise.monthlyPowerAndUpkeep
+                      )}
+                      /mo upkeep per server (₹0 cloud storage/egress)
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
 
-            <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-4 py-3">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                  Data Transfer (Egress)
-                </p>
-                <p className="text-xs text-slate-600">
-                  Applied to outbound data on all cloud options
-                </p>
+            <div className="grid gap-4 border-t border-[#E7E4DE] bg-[#F6F3ED]/80 px-5 py-4 sm:grid-cols-2">
+              <div className="flex items-center justify-between rounded-xl border border-[#E7E4DE] bg-[#FBF9F5] px-4 py-3">
+                <div>
+                  <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#747783]">
+                    Cloud Storage
+                  </p>
+                  <p className="mt-0.5 text-xs text-[#747783]">
+                    Applied to all cloud options (IaaS / PaaS / SaaS)
+                  </p>
+                </div>
+                <span className="font-mono text-sm font-semibold text-[#202332] tabular-nums">
+                  {formatInr(ABES_RATE_CARD.storagePerGbMonth)}/GB-mo
+                </span>
               </div>
-              <span className="text-base font-bold text-slate-900 tabular-nums">
-                {formatInr(ABES_RATE_CARD.dataTransferPerGb)}/GB
-              </span>
+
+              <div className="flex items-center justify-between rounded-xl border border-[#E7E4DE] bg-[#FBF9F5] px-4 py-3">
+                <div>
+                  <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#747783]">
+                    Data Transfer (Egress)
+                  </p>
+                  <p className="mt-0.5 text-xs text-[#747783]">
+                    Applied to outbound data on all cloud options
+                  </p>
+                </div>
+                <span className="font-mono text-sm font-semibold text-[#202332] tabular-nums">
+                  {formatInr(ABES_RATE_CARD.dataTransferPerGb)}/GB
+                </span>
+              </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </Reveal>
 
-      {/* Mixed Plan & Break-Even Methodology */}
-      <section className="grid gap-4 md:grid-cols-2">
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-          <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-            <Sparkles className="h-4 w-4 text-indigo-600" aria-hidden="true" />
-            Mixed Reserved + On-Demand Optimizer
+      {/* Section 05: Mixed Plan & Break-Even Methodology */}
+      <Reveal delayMs={120}>
+        <section className="grid gap-5 md:grid-cols-2">
+          <div className="cw-card rounded-2xl p-6">
+            <div className="flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#B97A58]">
+              <Sparkles className="h-4 w-4" aria-hidden="true" />
+              Mixed Reserved + On-Demand Optimizer
+            </div>
+            <p className="mt-3 text-xs leading-relaxed text-[#747783]">
+              For the selected IaaS VM size, CloudWise sweeps{" "}
+              <code className="rounded bg-[#EFECE4] px-1.5 py-0.5 font-mono text-[#202332]">
+                reservedBase
+              </code>{" "}
+              from <code className="font-mono text-[#202332]">0</code> up to{" "}
+              <code className="font-mono text-[#202332]">peakInstances</code>.
+              Base instances run 720 hrs/month at the {reservedPct}%
+              discounted reserved rate, while any hourly demand above{" "}
+              <code className="font-mono text-[#202332]">reservedBase</code>{" "}
+              bursts onto on-demand instances. The split with the lowest total
+              monthly cost is selected.
+            </p>
           </div>
-          <p className="mt-2 text-xs leading-relaxed text-slate-600">
-            For the selected IaaS VM size, CloudWise sweeps{" "}
-            <code className="rounded bg-slate-100 px-1 py-0.5 font-mono">
-              reservedBase
-            </code>{" "}
-            from <code className="font-mono">0</code> up to{" "}
-            <code className="font-mono">peakInstances</code>. Base instances
-            run 720 hrs/month at the {reservedPct}% discounted reserved rate,
-            while any hourly demand above{" "}
-            <code className="font-mono">reservedBase</code> bursts onto
-            on-demand instances. The split with the lowest total monthly cost is
-            selected.
-          </p>
-        </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-          <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-            <Clock className="h-4 w-4 text-emerald-600" aria-hidden="true" />
-            48-Month Break-Even Horizon
+          <div className="cw-card rounded-2xl p-6">
+            <div className="flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#3D5A45]">
+              <Clock className="h-4 w-4 text-[#91A697]" aria-hidden="true" />
+              48-Month Break-Even Horizon
+            </div>
+            <p className="mt-3 text-xs leading-relaxed text-[#747783]">
+              CloudWise compares cumulative spend over months{" "}
+              <code className="font-mono text-[#202332]">1..48</code> between
+              the cheapest cloud option (monthly recurring fee × month) and
+              On-Premise hardware (upfront{" "}
+              <span className="font-mono font-semibold text-[#202332] tabular-nums">
+                {formatInr(ABES_RATE_CARD.onPremise.oneTimeCost)}
+              </span>{" "}
+              per server +{" "}
+              <span className="font-mono font-semibold text-[#202332] tabular-nums">
+                {formatInr(ABES_RATE_CARD.onPremise.monthlyPowerAndUpkeep)}
+              </span>
+              /mo upkeep). The first month where On-Premise cumulative cost
+              drops at or below Cloud is reported as the break-even month.
+            </p>
           </div>
-          <p className="mt-2 text-xs leading-relaxed text-slate-600">
-            CloudWise compares cumulative spend over months{" "}
-            <code className="font-mono">1..48</code> between the cheapest cloud
-            option (monthly recurring fee × month) and On-Premise hardware
-            (upfront{" "}
-            <span className="font-semibold tabular-nums">
-              {formatInr(ABES_RATE_CARD.onPremise.oneTimeCost)}
-            </span>{" "}
-            per server +{" "}
-            <span className="font-semibold tabular-nums">
-              {formatInr(ABES_RATE_CARD.onPremise.monthlyPowerAndUpkeep)}
-            </span>
-            /mo upkeep). The first month where On-Premise cumulative cost drops
-            at or below Cloud is reported as the break-even month.
-          </p>
-        </div>
-      </section>
+        </section>
+      </Reveal>
     </div>
   );
 }

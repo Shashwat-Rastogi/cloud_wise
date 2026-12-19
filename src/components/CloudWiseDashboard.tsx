@@ -29,6 +29,7 @@ import {
 import { normalizeWorkload, runEstimate } from "@/lib/cloudwise-engine";
 import { exportScenarioPdf } from "@/lib/pdf-export";
 import type { EstimateResponse, WorkloadInput } from "@/lib/types";
+import { AnimatedNumber, Reveal } from "@/components/MotionPrimitives";
 
 export interface CloudWiseDashboardProps {
   initialWorkload?: WorkloadInput;
@@ -378,21 +379,23 @@ export default function CloudWiseDashboard({
   const activeScenarioId = savedRecord?.id ?? scenarioId;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       {/* Saved Scenario Context Banner (when viewing /scenario/[id]) */}
       {scenarioId && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-indigo-200 bg-indigo-50/70 px-4 py-3 text-sm text-indigo-950">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-md bg-indigo-600 px-2 py-0.5 text-xs font-semibold text-white">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#A39BC8]/60 bg-[#FBF9F5] px-5 py-3.5 text-sm text-[#202332]">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="rounded-full bg-[#202332] px-3 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#F6F3ED]">
               Saved Scenario
             </span>
-            <span className="font-semibold">{scenarioName ?? workload.name}</span>
-            <span className="font-mono text-xs text-indigo-700">
+            <span className="font-serif text-lg tracking-tight">
+              {scenarioName ?? workload.name}
+            </span>
+            <span className="font-mono text-xs text-[#747783]">
               ID: {scenarioId}
             </span>
             {createdAt && (
-              <span className="text-xs text-indigo-700">
-                · Saved{" "}
+              <span className="font-mono text-xs text-[#747783]">
+                ·{" "}
                 {new Date(createdAt).toLocaleString("en-IN", {
                   dateStyle: "medium",
                   timeStyle: "short",
@@ -402,16 +405,16 @@ export default function CloudWiseDashboard({
               </span>
             )}
           </div>
-          <div className="flex items-center gap-3 text-xs font-medium">
+          <div className="flex items-center gap-3 text-xs font-semibold">
             <Link
               href="/compare"
-              className="text-indigo-700 underline-offset-2 hover:underline"
+              className="text-[#B97A58] underline-offset-4 transition-colors hover:text-[#202332] hover:underline"
             >
               Compare with another →
             </Link>
             <Link
               href="/"
-              className="rounded-lg border border-indigo-300 bg-white px-2.5 py-1 text-indigo-700 hover:bg-indigo-50"
+              className="rounded-full border border-[#E7E4DE] bg-[#F6F3ED] px-3.5 py-1.5 text-[#202332] transition-colors hover:border-[#202332] hover:bg-white"
             >
               New Advisor Session
             </Link>
@@ -419,106 +422,113 @@ export default function CloudWiseDashboard({
         </div>
       )}
 
-      {/* 1. AI Plain-English Autofill Box + Action Bar */}
-      <div className="grid gap-4 lg:grid-cols-3">
-        <form
-          onSubmit={handleAiAutofill}
-          className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:col-span-2"
-        >
-          <div className="mb-2 flex items-center justify-between gap-2">
-            <label
-              htmlFor="ai-workload-prompt"
-              className="flex items-center gap-2 text-sm font-semibold text-slate-900"
-            >
-              <Sparkles className="h-4 w-4 text-indigo-600" />
-              AI Plain-English Workload Autofill
-            </label>
-            <span className="text-xs text-slate-500">
-              Hugging Face / deterministic fallback
-            </span>
-          </div>
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <input
-              id="ai-workload-prompt"
-              type="text"
-              value={aiPrompt}
-              onChange={(e) => setAiPrompt(e.target.value)}
-              placeholder='e.g. "Exam portal for 2,500 students, peak 600 req/s 9am-1pm, 90 GB storage, 300 GB data-out, needs OS control"'
-              maxLength={1000}
-              className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-            />
-            <button
-              type="submit"
-              disabled={aiLoading}
-              className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              <Sparkles className="h-4 w-4" />
-              {aiLoading ? "Parsing..." : "Autofill"}
-            </button>
-          </div>
-          {aiError && (
-            <p className="mt-2 text-xs font-medium text-rose-600">{aiError}</p>
-          )}
-          {aiStatus && (
-            <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-600">
-              <span
-                className={`rounded-full px-2 py-0.5 font-semibold ${
-                  aiStatus.source === "huggingface"
-                    ? "bg-emerald-100 text-emerald-800"
-                    : "bg-slate-100 text-slate-700"
-                }`}
+      {/* 1. AI Plain-English Autofill Box + Save & Export */}
+      <Reveal>
+        <div className="grid gap-5 lg:grid-cols-12">
+          <form
+            onSubmit={handleAiAutofill}
+            className="cw-card rounded-2xl p-5 lg:col-span-8"
+          >
+            <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+              <label
+                htmlFor="ai-workload-prompt"
+                className="flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#202332]"
               >
-                source: {aiStatus.source}
+                <Sparkles
+                  className="h-3.5 w-3.5 text-[#B97A58]"
+                  aria-hidden="true"
+                />
+                AI Plain-English Workload Autofill
+              </label>
+              <span className="font-mono text-[10px] uppercase tracking-wider text-[#747783]">
+                Hugging Face / deterministic fallback
               </span>
-              <span>{aiStatus.notes}</span>
             </div>
-          )}
-        </form>
+            <div className="flex flex-col gap-2.5 sm:flex-row">
+              <input
+                id="ai-workload-prompt"
+                type="text"
+                value={aiPrompt}
+                onChange={(e) => setAiPrompt(e.target.value)}
+                placeholder='e.g. "Exam portal for 2,500 students, peak 600 req/s 9am-1pm, 90 GB storage, 300 GB data-out, needs OS control"'
+                maxLength={1000}
+                className="w-full rounded-xl border border-[#E7E4DE] bg-[#F6F3ED] px-4 py-2.5 text-sm text-[#202332] placeholder:text-[#747783]/70 transition-colors focus:border-[#A39BC8] focus:bg-white focus:outline-none"
+              />
+              <button
+                type="submit"
+                disabled={aiLoading}
+                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#202332] px-5 py-2.5 text-xs font-semibold uppercase tracking-wider text-[#F6F3ED] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#2d3247] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <Sparkles className="h-3.5 w-3.5 text-[#B97A58]" />
+                {aiLoading ? "Parsing..." : "Autofill"}
+              </button>
+            </div>
+            {aiError && (
+              <p className="mt-2 font-mono text-xs text-[#B97A58]">{aiError}</p>
+            )}
+            {aiStatus && (
+              <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs text-[#747783]">
+                <span
+                  className={`rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold ${
+                    aiStatus.source === "huggingface"
+                      ? "border-[#91A697]/60 bg-[#91A697]/18 text-[#2F4A36]"
+                      : "border-[#E7E4DE] bg-[#EFECE4] text-[#202332]"
+                  }`}
+                >
+                  source: {aiStatus.source}
+                </span>
+                <span>{aiStatus.notes}</span>
+              </div>
+            )}
+          </form>
 
-        {/* Action Bar */}
-        <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div>
-            <p className="text-sm font-semibold text-slate-900">
-              Save &amp; Export Scenario
-            </p>
-            <p className="mt-0.5 text-xs text-slate-500">
-              Persist a shareable link or download an A4 report.
-            </p>
+          {/* Save & Export Card */}
+          <div className="cw-card flex flex-col justify-between rounded-2xl p-5 lg:col-span-4">
+            <div>
+              <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#202332]">
+                Save &amp; Export Scenario
+              </p>
+              <p className="mt-1 text-xs text-[#747783]">
+                Persist a shareable link or download an A4 report.
+              </p>
+            </div>
+            <div className="mt-4 flex flex-wrap gap-2.5">
+              <button
+                type="button"
+                onClick={handleSaveScenario}
+                disabled={saving}
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#B97A58] px-4 py-2.5 text-xs font-semibold text-[#FBF9F5] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#a66b4b] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <Save className="h-3.5 w-3.5" />
+                {saving ? "Saving..." : "Save Scenario"}
+              </button>
+              <button
+                type="button"
+                onClick={() => exportScenarioPdf(estimate, activeScenarioId)}
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#E7E4DE] bg-[#F6F3ED] px-4 py-2.5 text-xs font-semibold text-[#202332] transition-all duration-200 hover:border-[#202332] hover:bg-white"
+              >
+                <FileDown className="h-3.5 w-3.5 text-[#5F578A]" />
+                Export PDF
+              </button>
+            </div>
+            {saveError && (
+              <p className="mt-2 font-mono text-xs text-[#B97A58]">
+                {saveError}
+              </p>
+            )}
           </div>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={handleSaveScenario}
-              disabled={saving}
-              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              <Save className="h-4 w-4" />
-              {saving ? "Saving..." : "Save Scenario"}
-            </button>
-            <button
-              type="button"
-              onClick={() => exportScenarioPdf(estimate, activeScenarioId)}
-              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-800 transition hover:bg-slate-50"
-            >
-              <FileDown className="h-4 w-4 text-indigo-600" />
-              Export PDF
-            </button>
-          </div>
-          {saveError && (
-            <p className="mt-2 text-xs font-medium text-rose-600">{saveError}</p>
-          )}
         </div>
-      </div>
+      </Reveal>
 
       {/* Saved Confirmation Banner */}
       {savedRecord && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-950">
-          <div className="flex flex-wrap items-center gap-2">
-            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+        <div className="cw-animate-fade-in flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#91A697]/60 bg-[#91A697]/14 px-5 py-3.5 text-sm text-[#202332]">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <CheckCircle2 className="h-4 w-4 text-[#3D5A45]" />
             <span className="font-semibold">Scenario saved!</span>
             <Link
               href={savedRecord.url}
-              className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-emerald-800 underline underline-offset-2 hover:text-emerald-950"
+              className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-[#2F4A36] underline underline-offset-4 hover:text-[#202332]"
             >
               {savedRecord.url}
               <ArrowUpRight className="h-3.5 w-3.5" />
@@ -527,16 +537,16 @@ export default function CloudWiseDashboard({
           <button
             type="button"
             onClick={handleCopySavedUrl}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-white px-3 py-1 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#91A697]/60 bg-[#FBF9F5] px-3.5 py-1 text-xs font-semibold text-[#202332] transition-colors hover:bg-white"
           >
             {copiedUrl ? (
               <>
-                <Check className="h-3.5 w-3.5" />
+                <Check className="h-3.5 w-3.5 text-[#3D5A45]" />
                 Copied URL
               </>
             ) : (
               <>
-                <Copy className="h-3.5 w-3.5" />
+                <Copy className="h-3.5 w-3.5 text-[#747783]" />
                 Copy URL
               </>
             )}
@@ -545,771 +555,820 @@ export default function CloudWiseDashboard({
       )}
 
       {/* 2. Workload Form + 24-Hour Traffic Curve Editor */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
-          <div>
-            <h2 className="text-lg font-bold text-slate-900">
-              1. Workload Profile &amp; 24-Hour Traffic Curve
-            </h2>
-            <p className="text-xs text-slate-500">
-              All recommendations, costs, elasticity metrics, and charts update
-              live as you edit.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-medium text-slate-500">Presets:</span>
-            {Object.entries(TRAFFIC_TEMPLATES).map(([key, tpl]) => (
-              <button
-                key={key}
-                type="button"
-                title={tpl.description}
-                onClick={() => applyTemplate(key)}
-                className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
-                  workload.name === tpl.name
-                    ? "border-indigo-500 bg-indigo-50 text-indigo-700"
-                    : "border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 hover:bg-slate-100"
-                }`}
-              >
-                {tpl.name}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Inputs Grid */}
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          <div>
-            <label
-              htmlFor="workload-name"
-              className="mb-1 block text-xs font-semibold text-slate-700"
-            >
-              Scenario Name
-            </label>
-            <input
-              id="workload-name"
-              type="text"
-              maxLength={120}
-              value={workload.name}
-              onChange={(e) =>
-                updateWorkload((prev) => ({ ...prev, name: e.target.value }))
-              }
-              onBlur={() =>
-                updateWorkload((prev) => ({
-                  ...prev,
-                  name: prev.name.trim() || "Untitled Workload",
-                }))
-              }
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="workload-users"
-              className="mb-1 block text-xs font-semibold text-slate-700"
-            >
-              Users (1 – 10,000,000)
-            </label>
-            <input
-              id="workload-users"
-              type="number"
-              min={LIMITS.minUsers}
-              max={LIMITS.maxUsers}
-              value={workload.users}
-              onChange={(e) =>
-                updateWorkload((prev) => ({
-                  ...prev,
-                  users: clampNumber(
-                    Number(e.target.value),
-                    LIMITS.minUsers,
-                    LIMITS.maxUsers
-                  ),
-                }))
-              }
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm tabular-nums text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="workload-storage"
-              className="mb-1 block text-xs font-semibold text-slate-700"
-            >
-              Storage (GB) · ₹{ABES_RATE_CARD.storagePerGbMonth}/GB-mo
-            </label>
-            <input
-              id="workload-storage"
-              type="number"
-              min={LIMITS.minStorageGb}
-              max={LIMITS.maxStorageGb}
-              value={workload.storageGb}
-              onChange={(e) =>
-                updateWorkload((prev) => ({
-                  ...prev,
-                  storageGb: clampNumber(
-                    Number(e.target.value),
-                    LIMITS.minStorageGb,
-                    LIMITS.maxStorageGb
-                  ),
-                }))
-              }
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm tabular-nums text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="workload-dataout"
-              className="mb-1 block text-xs font-semibold text-slate-700"
-            >
-              Data-Out / Egress (GB) · ₹{ABES_RATE_CARD.dataTransferPerGb}/GB
-            </label>
-            <input
-              id="workload-dataout"
-              type="number"
-              min={LIMITS.minDataOutGb}
-              max={LIMITS.maxDataOutGb}
-              value={workload.dataOutGb}
-              onChange={(e) =>
-                updateWorkload((prev) => ({
-                  ...prev,
-                  dataOutGb: clampNumber(
-                    Number(e.target.value),
-                    LIMITS.minDataOutGb,
-                    LIMITS.maxDataOutGb
-                  ),
-                }))
-              }
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm tabular-nums text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-            />
-          </div>
-        </div>
-
-        {/* IaaS Size Selector + Boolean Toggles */}
-        <div className="mt-5 grid gap-4 lg:grid-cols-2">
-          <div>
-            <p className="mb-2 text-xs font-semibold text-slate-700">
-              IaaS VM Size (used for Reserved, Elasticity &amp; Mixed Plan)
-            </p>
-            <div className="grid gap-2 sm:grid-cols-3">
-              {(["small", "medium", "large"] as IaasSizeKey[]).map((key) => {
-                const vm = ABES_RATE_CARD.iaas[key];
-                const selected = workload.iaasSize === key;
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() =>
-                      updateWorkload((prev) => ({ ...prev, iaasSize: key }))
-                    }
-                    className={`rounded-xl border p-3 text-left transition ${
-                      selected
-                        ? "border-indigo-600 bg-indigo-50/70 ring-1 ring-indigo-600"
-                        : "border-slate-200 bg-white hover:border-slate-300"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-slate-900">
-                        {vm.shortLabel}
-                      </span>
-                      <span className="text-xs font-semibold text-indigo-700">
-                        ₹{vm.pricePerHour}/hr
-                      </span>
-                    </div>
-                    <p className="mt-1 text-[11px] text-slate-600">
-                      {vm.vcpu} vCPU · {vm.ramGb} GB RAM
-                    </p>
-                    <p className="text-[11px] text-slate-500">
-                      {vm.capacityRps} req/s (
-                      {Math.round(
-                        vm.capacityRps * SYSTEM_PARAMS.targetUtilisation
-                      )}{" "}
-                      @ 70%)
-                    </p>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="flex flex-col justify-center gap-2.5">
-            <label className="flex cursor-pointer items-center justify-between rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 hover:bg-slate-50">
-              <div>
-                <p className="text-xs font-semibold text-slate-900">
-                  Needs OS-Level Control
-                </p>
-                <p className="text-[11px] text-slate-500">
-                  Root access, custom kernel modules, or low-level runtime
-                </p>
-              </div>
-              <input
-                type="checkbox"
-                checked={workload.needsOsControl}
-                onChange={(e) =>
-                  updateWorkload((prev) => ({
-                    ...prev,
-                    needsOsControl: e.target.checked,
-                  }))
-                }
-                className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
-              />
-            </label>
-
-            <label className="flex cursor-pointer items-center justify-between rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 hover:bg-slate-50">
-              <div>
-                <p className="text-xs font-semibold text-slate-900">
-                  Data Must Stay On-Campus
-                </p>
-                <p className="text-[11px] text-slate-500">
-                  ABES campus data residency constraint (Private / Hybrid)
-                </p>
-              </div>
-              <input
-                type="checkbox"
-                checked={workload.dataMustStayOnCampus}
-                onChange={(e) =>
-                  updateWorkload((prev) => ({
-                    ...prev,
-                    dataMustStayOnCampus: e.target.checked,
-                  }))
-                }
-                className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
-              />
-            </label>
-
-            <label className="flex cursor-pointer items-center justify-between rounded-xl border border-indigo-200 bg-indigo-50/40 px-3.5 py-2.5 hover:bg-indigo-50/70">
-              <div>
-                <p className="text-xs font-semibold text-slate-900">
-                  Proactive +1 Standby Buffer
-                </p>
-                <p className="text-[11px] text-slate-600">
-                  Adds 1 warm standby instance to absorb 1-hour scale-up delay
-                </p>
-              </div>
-              <input
-                type="checkbox"
-                checked={workload.proactiveBuffer}
-                onChange={(e) =>
-                  updateWorkload((prev) => ({
-                    ...prev,
-                    proactiveBuffer: e.target.checked,
-                  }))
-                }
-                className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
-              />
-            </label>
-          </div>
-        </div>
-
-        {/* Interactive 24-Hour Traffic Curve Editor */}
-        <div className="mt-6 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+      <Reveal delayMs={40}>
+        <section className="cw-card rounded-2xl p-6">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-[#E7E4DE] pb-5">
             <div>
-              <h3 className="text-sm font-semibold text-slate-900">
-                24-Hour Traffic Curve Editor (req/s)
-              </h3>
-              <p className="text-xs text-slate-500">
-                Click or drag smoothly across the bars to paint hourly RPS, or
-                edit exact numbers below. Peak:{" "}
-                <strong className="tabular-nums text-slate-800">
-                  {peakRps} req/s
-                </strong>
+              <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#747783]">
+                01 / PARAMETERS &amp; TRAFFIC CURVE
+              </span>
+              <h2 className="mt-1 font-serif text-2xl tracking-tight text-[#202332] sm:text-3xl">
+                1. Workload Profile &amp; 24-Hour Traffic Curve
+              </h2>
+              <p className="mt-0.5 text-xs text-[#747783]">
+                Recommendations, rupee costs, elasticity metrics, and break-even
+                projections update deterministically as you edit.
               </p>
             </div>
-            <div className="flex items-center gap-1.5 text-xs">
-              <span className="font-medium text-slate-600">Y-Axis Scale:</span>
-              {(["auto", 300, 700, 1200] as YAxisScaleOption[]).map((opt) => (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-mono text-[10px] uppercase tracking-wider text-[#747783]">
+                Presets:
+              </span>
+              {Object.entries(TRAFFIC_TEMPLATES).map(([key, tpl]) => (
                 <button
-                  key={String(opt)}
+                  key={key}
                   type="button"
-                  onClick={() => setYScale(opt)}
-                  className={`rounded-md px-2 py-1 font-semibold transition ${
-                    yScale === opt
-                      ? "bg-slate-900 text-white"
-                      : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
+                  title={tpl.description}
+                  onClick={() => applyTemplate(key)}
+                  className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all duration-200 ${
+                    workload.name === tpl.name
+                      ? "border-[#202332] bg-[#202332] text-[#F6F3ED]"
+                      : "border-[#E7E4DE] bg-[#F6F3ED] text-[#202332] hover:border-[#A39BC8] hover:bg-white"
                   }`}
                 >
-                  {opt === "auto" ? `Auto (${yMax})` : `${opt} req/s`}
+                  {tpl.name}
                 </button>
               ))}
             </div>
           </div>
 
-          {/* Paintable Bar Container */}
-          <div className="flex gap-2">
-            <div className="flex h-44 flex-col justify-between py-1 text-right text-[10px] font-medium tabular-nums text-slate-500">
-              <span>{yMax}</span>
-              <span>{Math.round(yMax * 0.5)}</span>
-              <span>0</span>
-            </div>
-
-            <div
-              ref={chartContainerRef}
-              role="slider"
-              aria-label="24-hour traffic curve interactive painter"
-              aria-valuemin={0}
-              aria-valuemax={yMax}
-              aria-valuenow={peakRps}
-              tabIndex={0}
-              onPointerDown={handlePointerDown}
-              onPointerMove={handlePointerMove}
-              onPointerUp={handlePointerUp}
-              onPointerCancel={handlePointerUp}
-              className="relative flex h-44 flex-1 cursor-crosshair touch-none select-none items-end gap-1 rounded-lg border border-slate-200 bg-white p-2"
-            >
-              {/* Subtle horizontal guide lines */}
-              <div className="pointer-events-none absolute inset-x-2 top-1/2 border-t border-dashed border-slate-200" />
-              {workload.hourlyRps.map((rps, hour) => {
-                const heightPct = Math.min(100, Math.max(0, (rps / yMax) * 100));
-                const isBreach =
-                  estimate.elasticity.slaBreachHours.includes(hour);
-                return (
-                  <div
-                    key={hour}
-                    className="pointer-events-none flex h-full flex-1 flex-col items-center justify-end"
-                  >
-                    <div
-                      style={{ height: `${heightPct}%` }}
-                      className={`w-full rounded-t transition-all duration-75 ${
-                        isBreach
-                          ? "bg-rose-500"
-                          : rps > 0
-                            ? "bg-indigo-500"
-                            : "bg-slate-200"
-                      }`}
-                    />
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="mt-1.5 flex pl-8 text-center text-[10px] font-medium tabular-nums text-slate-500">
-            {workload.hourlyRps.map((_, hour) => (
-              <span key={hour} className="flex-1">
-                {String(hour).padStart(2, "0")}
-              </span>
-            ))}
-          </div>
-
-          {/* 24 Synchronized Numeric Inputs */}
-          <div className="mt-3 grid grid-cols-4 gap-1.5 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-12">
-            {workload.hourlyRps.map((rps, hour) => (
-              <label
-                key={hour}
-                className="flex flex-col rounded-lg border border-slate-200 bg-white px-2 py-1"
-              >
-                <span className="text-[10px] font-semibold text-slate-500">
-                  Hr {String(hour).padStart(2, "0")}
-                </span>
-                <input
-                  type="number"
-                  min={LIMITS.minRps}
-                  max={LIMITS.maxRps}
-                  value={rps}
-                  aria-label={`Hour ${hour} requests per second`}
-                  onChange={(e) => {
-                    const nextVal = clampNumber(
-                      Number(e.target.value),
-                      LIMITS.minRps,
-                      LIMITS.maxRps
-                    );
-                    updateWorkload((prev) => {
-                      const nextHourly = [...prev.hourlyRps];
-                      nextHourly[hour] = nextVal;
-                      return { ...prev, hourlyRps: nextHourly };
-                    });
-                  }}
-                  className="w-full bg-transparent text-xs font-semibold tabular-nums text-slate-900 focus:outline-none"
-                />
-              </label>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* 3. Recommendation Banner */}
-      <section className="rounded-2xl border border-indigo-200 bg-gradient-to-br from-indigo-950 via-slate-900 to-slate-900 p-5 text-white shadow-sm">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1 rounded-full bg-indigo-500/20 px-3 py-1 text-xs font-semibold text-indigo-200 ring-1 ring-indigo-400/30">
-                <ShieldCheck className="h-3.5 w-3.5" />
-                CloudWise Recommendation
-              </span>
-              <span className="rounded-full bg-indigo-600 px-3 py-1 text-xs font-bold text-white">
-                {estimate.recommendation.serviceModel}
-              </span>
-              <span className="rounded-full bg-emerald-600 px-3 py-1 text-xs font-bold text-white">
-                {estimate.recommendation.deploymentModel} Cloud
-              </span>
-            </div>
-            <h2 className="text-xl font-bold tracking-tight">
-              {estimate.recommendation.serviceModel} on{" "}
-              {estimate.recommendation.deploymentModel} Cloud · Cheapest Option:{" "}
-              <span className="text-emerald-300">
-                {cheapestOption.label} ({formatInr(cheapestOption.totalMonthlyCost)}
-                /mo)
-              </span>
-            </h2>
-            <ul className="space-y-1 text-sm text-slate-200">
-              {estimate.recommendation.reasons.map((reason, idx) => (
-                <li key={idx} className="flex items-start gap-2">
-                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
-                  <span>{reason}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <Link
-            href="/how-we-decide"
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-white/10 px-3.5 py-2 text-xs font-semibold text-white ring-1 ring-white/20 transition hover:bg-white/20"
-          >
-            <Info className="h-4 w-4" />
-            How We Decide
-            <ArrowUpRight className="h-3.5 w-3.5" />
-          </Link>
-        </div>
-      </section>
-
-      {/* 4. 30-Day Monthly Cost Comparison Table & Stacked SVG Bar Chart */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900">
-              <Layers className="h-5 w-5 text-indigo-600" />
-              2. 30-Day Monthly Cost Comparison (7 Options)
-            </h2>
-            <p className="text-xs text-slate-500">
-              Compute, Storage (₹{ABES_RATE_CARD.storagePerGbMonth}/GB-mo), and
-              Transfer (₹{ABES_RATE_CARD.dataTransferPerGb}/GB) calculated across
-              720 hrs/month.
-            </p>
-          </div>
-          <div className="flex items-center gap-3 text-xs font-medium text-slate-600">
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-3 w-3 rounded-sm bg-indigo-600" />
-              Compute
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-3 w-3 rounded-sm bg-sky-500" />
-              Storage
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-3 w-3 rounded-sm bg-amber-500" />
-              Transfer
-            </span>
-          </div>
-        </div>
-
-        {/* Stacked Horizontal SVG Bar Chart */}
-        <div className="mb-6 overflow-x-auto rounded-xl border border-slate-100 bg-slate-50/70 p-3">
-          <svg
-            viewBox="0 0 760 250"
-            className="h-auto w-full min-w-[560px]"
-            role="img"
-            aria-label="30-day monthly cost stacked bar chart comparing compute, storage, and transfer"
-          >
-            {estimate.costs.map((item, idx) => {
-              const rowY = 14 + idx * 33;
-              const barStartX = 250;
-              const barMaxW = 405;
-              const computeW = (item.computeCost / maxTotalCost) * barMaxW;
-              const storageW = (item.storageCost / maxTotalCost) * barMaxW;
-              const transferW = (item.transferCost / maxTotalCost) * barMaxW;
-              const isCheapest = item.id === estimate.cheapestOptionId;
-
-              return (
-                <g key={item.id}>
-                  <text
-                    x={barStartX - 8}
-                    y={rowY + 14}
-                    textAnchor="end"
-                    fontSize="11"
-                    fontWeight={isCheapest ? "700" : "500"}
-                    fill={isCheapest ? "#047857" : "#334155"}
-                  >
-                    {item.label}
-                  </text>
-                  <rect
-                    x={barStartX}
-                    y={rowY + 2}
-                    width={barMaxW}
-                    height={18}
-                    rx={4}
-                    fill="#e2e8f0"
-                    opacity={0.45}
-                  />
-                  <rect
-                    x={barStartX}
-                    y={rowY + 2}
-                    width={Math.max(0, computeW)}
-                    height={18}
-                    rx={storageW + transferW === 0 ? 4 : 0}
-                    fill="#4f46e5"
-                  >
-                    <title>{`Compute: ${formatInr(item.computeCost)}`}</title>
-                  </rect>
-                  <rect
-                    x={barStartX + computeW}
-                    y={rowY + 2}
-                    width={Math.max(0, storageW)}
-                    height={18}
-                    fill="#0ea5e9"
-                  >
-                    <title>{`Storage: ${formatInr(item.storageCost)}`}</title>
-                  </rect>
-                  <rect
-                    x={barStartX + computeW + storageW}
-                    y={rowY + 2}
-                    width={Math.max(0, transferW)}
-                    height={18}
-                    fill="#f59e0b"
-                  >
-                    <title>{`Transfer: ${formatInr(item.transferCost)}`}</title>
-                  </rect>
-                  <text
-                    x={barStartX + computeW + storageW + transferW + 8}
-                    y={rowY + 15}
-                    fontSize="11"
-                    fontWeight={isCheapest ? "700" : "600"}
-                    fill={isCheapest ? "#047857" : "#0f172a"}
-                  >
-                    {formatInr(item.totalMonthlyCost)}
-                    {isCheapest ? " ★" : ""}
-                  </text>
-                </g>
-              );
-            })}
-          </svg>
-        </div>
-
-        {/* Detailed Cost Breakdown Table */}
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left text-sm">
-            <thead>
-              <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-600">
-                <th className="px-3 py-2.5">Hosting Option</th>
-                <th className="px-3 py-2.5 text-right">Compute (₹)</th>
-                <th className="px-3 py-2.5 text-right">Storage (₹)</th>
-                <th className="px-3 py-2.5 text-right">Transfer (₹)</th>
-                <th className="px-3 py-2.5 text-right">Total / Mo</th>
-                <th className="px-3 py-2.5">Notes</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {estimate.costs.map((row) => {
-                const isCheapest = row.id === estimate.cheapestOptionId;
-                return (
-                  <tr
-                    key={row.id}
-                    className={
-                      isCheapest
-                        ? "bg-emerald-50/80 font-medium text-emerald-950"
-                        : "hover:bg-slate-50/80"
-                    }
-                  >
-                    <td className="px-3 py-2.5">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-semibold text-slate-900">
-                          {row.label}
-                        </span>
-                        {isCheapest && (
-                          <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold uppercase text-white">
-                            Cheapest
-                          </span>
-                        )}
-                      </div>
-                    </td>
-                    <td className="px-3 py-2.5 text-right tabular-nums">
-                      {formatInr(row.computeCost)}
-                    </td>
-                    <td className="px-3 py-2.5 text-right tabular-nums">
-                      {formatInr(row.storageCost)}
-                    </td>
-                    <td className="px-3 py-2.5 text-right tabular-nums">
-                      {formatInr(row.transferCost)}
-                    </td>
-                    <td className="px-3 py-2.5 text-right font-bold tabular-nums">
-                      {formatInr(row.totalMonthlyCost)}
-                    </td>
-                    <td className="px-3 py-2.5 text-xs text-slate-600">
-                      {row.notes}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      {/* 5. Elasticity Simulator + Mixed Plan Optimizer */}
-      <div className="grid gap-6 lg:grid-cols-3">
-        {/* Elasticity Simulator */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-2">
-          <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
+          {/* Inputs Grid */}
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             <div>
-              <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900">
-                <Activity className="h-5 w-5 text-indigo-600" />
-                3. 24-Hour Elasticity &amp; SLA Simulator
-              </h2>
-              <p className="text-xs text-slate-500">
-                {estimate.elasticity.instanceLabel} · Effective 70% capacity:{" "}
-                {estimate.elasticity.effectiveCapacityPerInstance} req/s · 1-hr
-                scale-up delay
-                {workload.proactiveBuffer ? " + Proactive +1 Buffer" : ""}
-              </p>
+              <label
+                htmlFor="workload-name"
+                className="mb-1.5 block font-mono text-[10px] font-semibold uppercase tracking-wider text-[#747783]"
+              >
+                Scenario Name
+              </label>
+              <input
+                id="workload-name"
+                type="text"
+                maxLength={120}
+                value={workload.name}
+                onChange={(e) =>
+                  updateWorkload((prev) => ({ ...prev, name: e.target.value }))
+                }
+                onBlur={() =>
+                  updateWorkload((prev) => ({
+                    ...prev,
+                    name: prev.name.trim() || "Untitled Workload",
+                  }))
+                }
+                className="w-full rounded-xl border border-[#E7E4DE] bg-[#F6F3ED] px-3.5 py-2.5 text-sm font-medium text-[#202332] transition-colors focus:border-[#A39BC8] focus:bg-white focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="workload-users"
+                className="mb-1.5 block font-mono text-[10px] font-semibold uppercase tracking-wider text-[#747783]"
+              >
+                Users (1 – 10,000,000)
+              </label>
+              <input
+                id="workload-users"
+                type="number"
+                min={LIMITS.minUsers}
+                max={LIMITS.maxUsers}
+                value={workload.users}
+                onChange={(e) =>
+                  updateWorkload((prev) => ({
+                    ...prev,
+                    users: clampNumber(
+                      Number(e.target.value),
+                      LIMITS.minUsers,
+                      LIMITS.maxUsers
+                    ),
+                  }))
+                }
+                className="w-full rounded-xl border border-[#E7E4DE] bg-[#F6F3ED] px-3.5 py-2.5 font-mono text-sm tabular-nums text-[#202332] transition-colors focus:border-[#A39BC8] focus:bg-white focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="workload-storage"
+                className="mb-1.5 block font-mono text-[10px] font-semibold uppercase tracking-wider text-[#747783]"
+              >
+                Storage (GB) · ₹{ABES_RATE_CARD.storagePerGbMonth}/GB-mo
+              </label>
+              <input
+                id="workload-storage"
+                type="number"
+                min={LIMITS.minStorageGb}
+                max={LIMITS.maxStorageGb}
+                value={workload.storageGb}
+                onChange={(e) =>
+                  updateWorkload((prev) => ({
+                    ...prev,
+                    storageGb: clampNumber(
+                      Number(e.target.value),
+                      LIMITS.minStorageGb,
+                      LIMITS.maxStorageGb
+                    ),
+                  }))
+                }
+                className="w-full rounded-xl border border-[#E7E4DE] bg-[#F6F3ED] px-3.5 py-2.5 font-mono text-sm tabular-nums text-[#202332] transition-colors focus:border-[#A39BC8] focus:bg-white focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="workload-dataout"
+                className="mb-1.5 block font-mono text-[10px] font-semibold uppercase tracking-wider text-[#747783]"
+              >
+                Data-Out / Egress (GB) · ₹{ABES_RATE_CARD.dataTransferPerGb}/GB
+              </label>
+              <input
+                id="workload-dataout"
+                type="number"
+                min={LIMITS.minDataOutGb}
+                max={LIMITS.maxDataOutGb}
+                value={workload.dataOutGb}
+                onChange={(e) =>
+                  updateWorkload((prev) => ({
+                    ...prev,
+                    dataOutGb: clampNumber(
+                      Number(e.target.value),
+                      LIMITS.minDataOutGb,
+                      LIMITS.maxDataOutGb
+                    ),
+                  }))
+                }
+                className="w-full rounded-xl border border-[#E7E4DE] bg-[#F6F3ED] px-3.5 py-2.5 font-mono text-sm tabular-nums text-[#202332] transition-colors focus:border-[#A39BC8] focus:bg-white focus:outline-none"
+              />
             </div>
           </div>
 
-          {/* Summary KPI Strip */}
-          <div className="mb-4 grid gap-3 sm:grid-cols-3">
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-              <p className="text-xs font-medium text-slate-500">
-                {estimate.elasticity.overProvisioningWastePercent >= 0
-                  ? "Over-Provisioning Waste"
-                  : "Standby Buffer Overhead"}
+          {/* IaaS Size Selector + Boolean Toggles */}
+          <div className="mt-6 grid gap-5 lg:grid-cols-2">
+            <div>
+              <p className="mb-2.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#747783]">
+                IaaS VM Size (used for Reserved, Elasticity &amp; Mixed Plan)
               </p>
-              <p
-                className={`mt-1 text-xl font-bold tabular-nums ${
-                  estimate.elasticity.overProvisioningWastePercent >= 0
-                    ? "text-slate-900"
-                    : "text-amber-700"
-                }`}
-              >
-                {estimate.elasticity.overProvisioningWastePercent}%
-              </p>
-              <p className="text-[11px] text-slate-500">
-                {estimate.elasticity.totalDynamicInstanceHours} dynamic vs{" "}
-                {estimate.elasticity.totalFixedInstanceHours} fixed inst-hrs/day
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-              <p className="text-xs font-medium text-slate-500">
-                {estimate.elasticity.moneySavedPerMonth >= 0
-                  ? "Monthly Elasticity Savings"
-                  : "Net Standby Cost"}
-              </p>
-              <p
-                className={`mt-1 text-xl font-bold tabular-nums ${
-                  estimate.elasticity.moneySavedPerMonth >= 0
-                    ? "text-emerald-700"
-                    : "text-amber-700"
-                }`}
-              >
-                {estimate.elasticity.moneySavedPerMonth >= 0
-                  ? `${formatInr(estimate.elasticity.moneySavedPerMonth)}/mo`
-                  : `${formatInr(Math.abs(estimate.elasticity.moneySavedPerMonth))}/mo`}
-              </p>
-              <p className="text-[11px] text-slate-500">
-                {estimate.elasticity.moneySavedPerMonth >= 0
-                  ? "Saved vs running fixed peak 24×7"
-                  : `(${formatInr(estimate.elasticity.moneySavedPerMonth)}/mo) for +1 buffer safety`}
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-              <p className="text-xs font-medium text-slate-500">
-                SLA Breach Hours
-              </p>
-              <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                {estimate.elasticity.slaBreachHours.length === 0 ? (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-800">
-                    <CheckCircle2 className="h-3.5 w-3.5" />0 Breach Hours
-                  </span>
-                ) : (
-                  estimate.elasticity.slaBreachHours.map((h) => (
-                    <span
-                      key={h}
-                      className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 text-xs font-bold tabular-nums text-rose-800"
+              <div className="grid gap-2.5 sm:grid-cols-3">
+                {(["small", "medium", "large"] as IaasSizeKey[]).map((key) => {
+                  const vm = ABES_RATE_CARD.iaas[key];
+                  const selected = workload.iaasSize === key;
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() =>
+                        updateWorkload((prev) => ({ ...prev, iaasSize: key }))
+                      }
+                      className={`rounded-xl border p-3.5 text-left transition-all duration-200 ${
+                        selected
+                          ? "border-[#202332] bg-[#202332] text-[#F6F3ED]"
+                          : "border-[#E7E4DE] bg-[#F6F3ED] text-[#202332] hover:border-[#A39BC8] hover:bg-white"
+                      }`}
                     >
-                      <AlertTriangle className="h-3 w-3" />
-                      {String(h).padStart(2, "0")}:00
-                    </span>
-                  ))
-                )}
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold">{vm.shortLabel}</span>
+                        <span
+                          className={`font-mono text-xs font-semibold ${
+                            selected ? "text-[#B97A58]" : "text-[#B97A58]"
+                          }`}
+                        >
+                          ₹{vm.pricePerHour}/hr
+                        </span>
+                      </div>
+                      <p
+                        className={`mt-1.5 font-mono text-[11px] ${
+                          selected ? "text-[#F6F3ED]/75" : "text-[#747783]"
+                        }`}
+                      >
+                        {vm.vcpu} vCPU · {vm.ramGb} GB
+                      </p>
+                      <p
+                        className={`font-mono text-[10px] ${
+                          selected ? "text-[#A39BC8]" : "text-[#747783]"
+                        }`}
+                      >
+                        {vm.capacityRps} req/s (
+                        {Math.round(
+                          vm.capacityRps * SYSTEM_PARAMS.targetUtilisation
+                        )}{" "}
+                        @ 70%)
+                      </p>
+                    </button>
+                  );
+                })}
               </div>
             </div>
+
+            <div className="flex flex-col justify-center gap-2.5">
+              <label className="flex cursor-pointer items-center justify-between rounded-xl border border-[#E7E4DE] bg-[#F6F3ED] px-4 py-3 transition-colors hover:border-[#A39BC8] hover:bg-white">
+                <div>
+                  <p className="text-xs font-semibold text-[#202332]">
+                    Needs OS-Level Control
+                  </p>
+                  <p className="text-[11px] text-[#747783]">
+                    Root access, custom kernel modules, or low-level runtime
+                  </p>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={workload.needsOsControl}
+                  onChange={(e) =>
+                    updateWorkload((prev) => ({
+                      ...prev,
+                      needsOsControl: e.target.checked,
+                    }))
+                  }
+                  className="h-4 w-4 rounded border-[#E7E4DE] accent-[#202332]"
+                />
+              </label>
+
+              <label className="flex cursor-pointer items-center justify-between rounded-xl border border-[#E7E4DE] bg-[#F6F3ED] px-4 py-3 transition-colors hover:border-[#A39BC8] hover:bg-white">
+                <div>
+                  <p className="text-xs font-semibold text-[#202332]">
+                    Data Must Stay On-Campus
+                  </p>
+                  <p className="text-[11px] text-[#747783]">
+                    ABES campus data residency constraint (Private / Hybrid)
+                  </p>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={workload.dataMustStayOnCampus}
+                  onChange={(e) =>
+                    updateWorkload((prev) => ({
+                      ...prev,
+                      dataMustStayOnCampus: e.target.checked,
+                    }))
+                  }
+                  className="h-4 w-4 rounded border-[#E7E4DE] accent-[#202332]"
+                />
+              </label>
+
+              <label className="flex cursor-pointer items-center justify-between rounded-xl border border-[#91A697]/60 bg-[#91A697]/12 px-4 py-3 transition-colors hover:border-[#91A697] hover:bg-[#91A697]/18">
+                <div>
+                  <p className="text-xs font-semibold text-[#202332]">
+                    Proactive +1 Standby Buffer
+                  </p>
+                  <p className="text-[11px] text-[#747783]">
+                    Adds 1 warm standby instance to absorb 1-hour scale-up delay
+                  </p>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={workload.proactiveBuffer}
+                  onChange={(e) =>
+                    updateWorkload((prev) => ({
+                      ...prev,
+                      proactiveBuffer: e.target.checked,
+                    }))
+                  }
+                  className="h-4 w-4 rounded border-[#91A697] accent-[#3D5A45]"
+                />
+              </label>
+            </div>
           </div>
 
-          {/* Elasticity SVG Chart */}
-          <div className="overflow-x-auto rounded-xl border border-slate-100 bg-slate-50/70 p-3">
-            <div className="mb-2 flex flex-wrap items-center gap-4 text-xs font-medium text-slate-600">
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-0.5 w-4 bg-indigo-600" />
-                Needed Instances
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-0.5 w-4 bg-emerald-600" />
-                Active Instances ({workload.proactiveBuffer ? "+1 buffer" : "1-hr delay"})
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-0.5 w-4 border-t-2 border-dashed border-slate-500" />
-                Fixed Peak ({estimate.elasticity.fixedPeakInstances})
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-3 w-3 rounded-sm bg-rose-200" />
-                SLA Breach Hour
-              </span>
+          {/* Interactive 24-Hour Traffic Curve Editor */}
+          <div className="mt-6 rounded-2xl border border-[#E7E4DE] bg-[#F6F3ED]/80 p-5">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-semibold text-[#202332]">
+                  24-Hour Traffic Curve Editor (req/s)
+                </h3>
+                <p className="text-xs text-[#747783]">
+                  Click or drag smoothly across the bars to paint hourly RPS, or
+                  edit exact numbers below. Peak:{" "}
+                  <strong className="font-mono tabular-nums text-[#202332]">
+                    {peakRps} req/s
+                  </strong>
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px]">
+                <span className="text-[#747783]">Scale:</span>
+                {(["auto", 300, 700, 1200] as YAxisScaleOption[]).map((opt) => (
+                  <button
+                    key={String(opt)}
+                    type="button"
+                    onClick={() => setYScale(opt)}
+                    className={`rounded-full px-2.5 py-1 font-medium transition-colors ${
+                      yScale === opt
+                        ? "bg-[#202332] text-[#F6F3ED]"
+                        : "border border-[#E7E4DE] bg-[#FBF9F5] text-[#747783] hover:border-[#A39BC8] hover:text-[#202332]"
+                    }`}
+                  >
+                    {opt === "auto" ? `Auto (${yMax})` : `${opt} req/s`}
+                  </button>
+                ))}
+              </div>
             </div>
 
-            {(() => {
-              const w = 680;
-              const h = 210;
-              const padL = 36;
-              const padR = 14;
-              const padT = 14;
-              const padB = 26;
-              const plotW = w - padL - padR;
-              const plotH = h - padT - padB;
-              const colW = plotW / 24;
-              const toX = (hr: number) => padL + hr * colW + colW / 2;
-              const toY = (inst: number) =>
-                padT + plotH - (inst / maxElasticityInstances) * plotH;
+            {/* Paintable Bar Container */}
+            <div className="flex gap-2.5">
+              <div className="flex h-44 flex-col justify-between py-1 text-right font-mono text-[10px] tabular-nums text-[#747783]">
+                <span>{yMax}</span>
+                <span>{Math.round(yMax * 0.5)}</span>
+                <span>0</span>
+              </div>
 
-              const neededPts = estimate.elasticity.hourly
-                .map((r) => `${toX(r.hour)},${toY(r.neededInstances)}`)
-                .join(" ");
-              const activePts = estimate.elasticity.hourly
-                .map((r) => `${toX(r.hour)},${toY(r.activeInstances)}`)
-                .join(" ");
-              const fixedY = toY(estimate.elasticity.fixedPeakInstances);
-
-              return (
-                <svg
-                  viewBox={`0 0 ${w} ${h}`}
-                  className="h-auto w-full min-w-[520px]"
-                  role="img"
-                  aria-label="24-hour elasticity instance comparison chart"
-                >
-                  {/* Breach hour red column highlights */}
-                  {estimate.elasticity.hourly.map((row) =>
-                    row.slaBreach ? (
-                      <rect
-                        key={`breach-${row.hour}`}
-                        x={padL + row.hour * colW}
-                        y={padT}
-                        width={colW}
-                        height={plotH}
-                        fill="#fecdd3"
-                        opacity={0.65}
+              <div
+                ref={chartContainerRef}
+                role="slider"
+                aria-label="24-hour traffic curve interactive painter"
+                aria-valuemin={0}
+                aria-valuemax={yMax}
+                aria-valuenow={peakRps}
+                tabIndex={0}
+                onPointerDown={handlePointerDown}
+                onPointerMove={handlePointerMove}
+                onPointerUp={handlePointerUp}
+                onPointerCancel={handlePointerUp}
+                className="relative flex h-44 flex-1 cursor-crosshair touch-none select-none items-end gap-1 rounded-xl border border-[#E7E4DE] bg-[#FBF9F5] p-2.5"
+              >
+                <div className="pointer-events-none absolute inset-x-2.5 top-1/2 border-t border-dashed border-[#E7E4DE]" />
+                {workload.hourlyRps.map((rps, hour) => {
+                  const heightPct = Math.min(100, Math.max(0, (rps / yMax) * 100));
+                  const isBreach =
+                    estimate.elasticity.slaBreachHours.includes(hour);
+                  return (
+                    <div
+                      key={hour}
+                      className="pointer-events-none flex h-full flex-1 flex-col items-center justify-end"
+                    >
+                      <div
+                        style={{ height: `${heightPct}%` }}
+                        className={`w-full rounded-t-xs transition-all duration-75 ${
+                          isBreach
+                            ? "bg-[#B97A58]"
+                            : rps > 0
+                              ? "bg-[#202332]"
+                              : "bg-[#E7E4DE]"
+                        }`}
                       />
-                    ) : null
-                  )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
 
-                  {/* Y-axis ticks */}
-                  {[0, Math.ceil(maxElasticityInstances / 2), maxElasticityInstances].map(
-                    (tick) => (
+            <div className="mt-1.5 flex pl-9 text-center font-mono text-[10px] tabular-nums text-[#747783]">
+              {workload.hourlyRps.map((_, hour) => (
+                <span key={hour} className="flex-1">
+                  {String(hour).padStart(2, "0")}
+                </span>
+              ))}
+            </div>
+
+            {/* 24 Synchronized Numeric Inputs */}
+            <div className="mt-3.5 grid grid-cols-4 gap-1.5 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-12">
+              {workload.hourlyRps.map((rps, hour) => (
+                <label
+                  key={hour}
+                  className="flex flex-col rounded-lg border border-[#E7E4DE] bg-[#FBF9F5] px-2 py-1.5 transition-colors focus-within:border-[#A39BC8]"
+                >
+                  <span className="font-mono text-[9px] uppercase text-[#747783]">
+                    Hr {String(hour).padStart(2, "0")}
+                  </span>
+                  <input
+                    type="number"
+                    min={LIMITS.minRps}
+                    max={LIMITS.maxRps}
+                    value={rps}
+                    aria-label={`Hour ${hour} requests per second`}
+                    onChange={(e) => {
+                      const nextVal = clampNumber(
+                        Number(e.target.value),
+                        LIMITS.minRps,
+                        LIMITS.maxRps
+                      );
+                      updateWorkload((prev) => {
+                        const nextHourly = [...prev.hourlyRps];
+                        nextHourly[hour] = nextVal;
+                        return { ...prev, hourlyRps: nextHourly };
+                      });
+                    }}
+                    className="w-full bg-transparent font-mono text-xs font-semibold tabular-nums text-[#202332] focus:outline-none"
+                  />
+                </label>
+              ))}
+            </div>
+          </div>
+        </section>
+      </Reveal>
+
+      {/* 3. Editorial Midnight Ink Recommendation Banner */}
+      <Reveal delayMs={60}>
+        <section className="rounded-2xl border border-[#202332] bg-[#202332] p-6 text-[#F6F3ED] shadow-[0_18px_40px_-24px_rgba(32,35,50,0.45)] sm:p-7">
+          <div className="flex flex-wrap items-start justify-between gap-5">
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F6F3ED]/15 bg-[#F6F3ED]/[0.06] px-3 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-[#A39BC8]">
+                  <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                  CloudWise Recommendation
+                </span>
+                <span className="rounded-full bg-[#A39BC8] px-3 py-0.5 font-mono text-[11px] font-semibold text-[#202332]">
+                  {estimate.recommendation.serviceModel}
+                </span>
+                <span className="rounded-full bg-[#91A697] px-3 py-0.5 font-mono text-[11px] font-semibold text-[#202332]">
+                  {estimate.recommendation.deploymentModel} Cloud
+                </span>
+              </div>
+
+              <h2 className="font-serif text-3xl leading-snug tracking-tight text-[#F6F3ED] sm:text-4xl">
+                {estimate.recommendation.serviceModel} on{" "}
+                {estimate.recommendation.deploymentModel} Cloud{" "}
+                <span className="text-[#747783]">·</span> Cheapest Option:{" "}
+                <span className="italic text-[#91A697]">
+                  {cheapestOption.label} (
+                  <AnimatedNumber
+                    value={cheapestOption.totalMonthlyCost}
+                    formatter={(v) => formatInr(Math.round(v))}
+                  />
+                  /mo)
+                </span>
+              </h2>
+
+              <ul className="space-y-1.5 pt-1 text-sm text-[#F6F3ED]/80">
+                {estimate.recommendation.reasons.map((reason, idx) => (
+                  <li key={idx} className="flex items-start gap-2.5">
+                    <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#B97A58]" />
+                    <span>{reason}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <Link
+              href="/how-we-decide"
+              className="group inline-flex shrink-0 items-center gap-2 rounded-full border border-[#F6F3ED]/20 bg-[#F6F3ED]/[0.06] px-4 py-2 font-mono text-[11px] font-medium uppercase tracking-wider text-[#F6F3ED] transition-all duration-200 hover:border-[#B97A58] hover:bg-[#B97A58]"
+            >
+              <Info className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>How We Decide</span>
+              <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+            </Link>
+          </div>
+        </section>
+      </Reveal>
+
+      {/* 4. 30-Day Monthly Cost Comparison Table & Stacked SVG Bar Chart */}
+      <Reveal delayMs={80}>
+        <section className="cw-card rounded-2xl p-6">
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-3 border-b border-[#E7E4DE] pb-4">
+            <div>
+              <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#747783]">
+                02 / COST MATRIX
+              </span>
+              <h2 className="mt-1 flex items-center gap-2 font-serif text-2xl tracking-tight text-[#202332] sm:text-3xl">
+                <Layers
+                  className="h-5 w-5 text-[#A39BC8]"
+                  aria-hidden="true"
+                />
+                2. 30-Day Monthly Cost Comparison (7 Options)
+              </h2>
+              <p className="mt-0.5 text-xs text-[#747783]">
+                Compute, Storage (₹{ABES_RATE_CARD.storagePerGbMonth}/GB-mo), and
+                Transfer (₹{ABES_RATE_CARD.dataTransferPerGb}/GB) calculated
+                across 720 hrs/month.
+              </p>
+            </div>
+            <div className="flex items-center gap-4 font-mono text-[11px] text-[#747783]">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-xs bg-[#202332]" />
+                Compute
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-xs bg-[#A39BC8]" />
+                Storage
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-xs bg-[#B97A58]" />
+                Transfer
+              </span>
+            </div>
+          </div>
+
+          {/* Stacked Horizontal SVG Bar Chart */}
+          <div className="mb-6 overflow-x-auto rounded-xl border border-[#E7E4DE] bg-[#F6F3ED]/75 p-4">
+            <svg
+              viewBox="0 0 760 250"
+              className="h-auto w-full min-w-[560px]"
+              role="img"
+              aria-label="30-day monthly cost stacked bar chart comparing compute, storage, and transfer"
+            >
+              {estimate.costs.map((item, idx) => {
+                const rowY = 14 + idx * 33;
+                const barStartX = 250;
+                const barMaxW = 405;
+                const computeW = (item.computeCost / maxTotalCost) * barMaxW;
+                const storageW = (item.storageCost / maxTotalCost) * barMaxW;
+                const transferW = (item.transferCost / maxTotalCost) * barMaxW;
+                const isCheapest = item.id === estimate.cheapestOptionId;
+
+                return (
+                  <g key={item.id}>
+                    <text
+                      x={barStartX - 10}
+                      y={rowY + 14}
+                      textAnchor="end"
+                      fontSize="11"
+                      fontWeight={isCheapest ? "700" : "500"}
+                      fill={isCheapest ? "#2F4A36" : "#202332"}
+                    >
+                      {item.label}
+                    </text>
+                    <rect
+                      x={barStartX}
+                      y={rowY + 2}
+                      width={barMaxW}
+                      height={18}
+                      rx={4}
+                      fill="#E7E4DE"
+                      opacity={0.7}
+                    />
+                    <rect
+                      x={barStartX}
+                      y={rowY + 2}
+                      width={Math.max(0, computeW)}
+                      height={18}
+                      rx={storageW + transferW === 0 ? 4 : 0}
+                      fill="#202332"
+                    >
+                      <title>{`Compute: ${formatInr(item.computeCost)}`}</title>
+                    </rect>
+                    <rect
+                      x={barStartX + computeW}
+                      y={rowY + 2}
+                      width={Math.max(0, storageW)}
+                      height={18}
+                      fill="#A39BC8"
+                    >
+                      <title>{`Storage: ${formatInr(item.storageCost)}`}</title>
+                    </rect>
+                    <rect
+                      x={barStartX + computeW + storageW}
+                      y={rowY + 2}
+                      width={Math.max(0, transferW)}
+                      height={18}
+                      fill="#B97A58"
+                    >
+                      <title>{`Transfer: ${formatInr(item.transferCost)}`}</title>
+                    </rect>
+                    <text
+                      x={barStartX + computeW + storageW + transferW + 10}
+                      y={rowY + 15}
+                      fontSize="11"
+                      fontFamily="monospace"
+                      fontWeight={isCheapest ? "700" : "600"}
+                      fill={isCheapest ? "#2F4A36" : "#202332"}
+                    >
+                      {formatInr(item.totalMonthlyCost)}
+                      {isCheapest ? " ★" : ""}
+                    </text>
+                  </g>
+                );
+              })}
+            </svg>
+          </div>
+
+          {/* Detailed Cost Breakdown Table */}
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-left text-sm">
+              <thead>
+                <tr className="border-b border-[#E7E4DE] bg-[#EFECE4]/70 font-mono text-[11px] font-medium uppercase tracking-wider text-[#747783]">
+                  <th className="px-4 py-3">Hosting Option</th>
+                  <th className="px-4 py-3 text-right">Compute (₹)</th>
+                  <th className="px-4 py-3 text-right">Storage (₹)</th>
+                  <th className="px-4 py-3 text-right">Transfer (₹)</th>
+                  <th className="px-4 py-3 text-right">Total / Mo</th>
+                  <th className="px-4 py-3">Notes</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E7E4DE]/70">
+                {estimate.costs.map((row) => {
+                  const isCheapest = row.id === estimate.cheapestOptionId;
+                  return (
+                    <tr
+                      key={row.id}
+                      className={
+                        isCheapest
+                          ? "bg-[#91A697]/15 font-medium text-[#202332]"
+                          : "transition-colors hover:bg-[#F6F3ED]/75"
+                      }
+                    >
+                      <td className="px-4 py-3">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-semibold text-[#202332]">
+                            {row.label}
+                          </span>
+                          {isCheapest && (
+                            <span className="rounded-full border border-[#91A697]/60 bg-[#91A697] px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-[#202332]">
+                              Cheapest
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="px-4 py-3 text-right font-mono text-xs tabular-nums">
+                        {formatInr(row.computeCost)}
+                      </td>
+                      <td className="px-4 py-3 text-right font-mono text-xs tabular-nums">
+                        {formatInr(row.storageCost)}
+                      </td>
+                      <td className="px-4 py-3 text-right font-mono text-xs tabular-nums">
+                        {formatInr(row.transferCost)}
+                      </td>
+                      <td className="px-4 py-3 text-right font-mono text-sm font-semibold tabular-nums text-[#202332]">
+                        {formatInr(row.totalMonthlyCost)}
+                      </td>
+                      <td className="px-4 py-3 text-xs text-[#747783]">
+                        {row.notes}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </Reveal>
+
+      {/* 5. Elasticity Simulator + Mixed Plan Optimizer */}
+      <Reveal delayMs={100}>
+        <div className="grid gap-6 lg:grid-cols-3">
+          {/* Elasticity Simulator */}
+          <section className="cw-card rounded-2xl p-6 lg:col-span-2">
+            <div className="mb-4 flex flex-wrap items-start justify-between gap-2 border-b border-[#E7E4DE] pb-4">
+              <div>
+                <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#747783]">
+                  03 / SCALING DYNAMICS
+                </span>
+                <h2 className="mt-1 flex items-center gap-2 font-serif text-2xl tracking-tight text-[#202332]">
+                  <Activity
+                    className="h-5 w-5 text-[#B97A58]"
+                    aria-hidden="true"
+                  />
+                  3. 24-Hour Elasticity &amp; SLA Simulator
+                </h2>
+                <p className="mt-0.5 font-mono text-[11px] text-[#747783]">
+                  {estimate.elasticity.instanceLabel} · Effective 70%:{" "}
+                  {estimate.elasticity.effectiveCapacityPerInstance} req/s ·
+                  1-hr delay
+                  {workload.proactiveBuffer ? " + Proactive +1 Buffer" : ""}
+                </p>
+              </div>
+            </div>
+
+            {/* Summary KPI Strip */}
+            <div className="mb-5 grid gap-3 sm:grid-cols-3">
+              <div className="rounded-xl border border-[#E7E4DE] bg-[#F6F3ED] p-3.5">
+                <p className="font-mono text-[10px] uppercase tracking-wider text-[#747783]">
+                  {estimate.elasticity.overProvisioningWastePercent >= 0
+                    ? "Over-Provisioning Waste"
+                    : "Standby Buffer Overhead"}
+                </p>
+                <p
+                  className={`mt-1 font-serif text-3xl leading-none tabular-nums ${
+                    estimate.elasticity.overProvisioningWastePercent >= 0
+                      ? "text-[#202332]"
+                      : "text-[#B97A58]"
+                  }`}
+                >
+                  <AnimatedNumber
+                    value={estimate.elasticity.overProvisioningWastePercent}
+                    formatter={(v) => `${v.toFixed(2).replace(/\.00$/, "")}%`}
+                  />
+                </p>
+                <p className="mt-1.5 font-mono text-[10px] text-[#747783]">
+                  {estimate.elasticity.totalDynamicInstanceHours} dynamic vs{" "}
+                  {estimate.elasticity.totalFixedInstanceHours} fixed hrs/day
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-[#E7E4DE] bg-[#F6F3ED] p-3.5">
+                <p className="font-mono text-[10px] uppercase tracking-wider text-[#747783]">
+                  {estimate.elasticity.moneySavedPerMonth >= 0
+                    ? "Monthly Elasticity Savings"
+                    : "Net Standby Cost"}
+                </p>
+                <p
+                  className={`mt-1 font-serif text-3xl leading-none tabular-nums ${
+                    estimate.elasticity.moneySavedPerMonth >= 0
+                      ? "text-[#3D5A45]"
+                      : "text-[#B97A58]"
+                  }`}
+                >
+                  <AnimatedNumber
+                    value={Math.abs(estimate.elasticity.moneySavedPerMonth)}
+                    formatter={(v) => `${formatInr(Math.round(v))}/mo`}
+                  />
+                </p>
+                <p className="mt-1.5 font-mono text-[10px] text-[#747783]">
+                  {estimate.elasticity.moneySavedPerMonth >= 0
+                    ? "Saved vs running fixed peak 24×7"
+                    : `(${formatInr(estimate.elasticity.moneySavedPerMonth)}/mo) for +1 buffer`}
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-[#E7E4DE] bg-[#F6F3ED] p-3.5">
+                <p className="font-mono text-[10px] uppercase tracking-wider text-[#747783]">
+                  SLA Breach Hours
+                </p>
+                <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                  {estimate.elasticity.slaBreachHours.length === 0 ? (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-[#91A697]/60 bg-[#91A697]/20 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#2F4A36]">
+                      <CheckCircle2 className="h-3.5 w-3.5" />0 Breach Hours
+                    </span>
+                  ) : (
+                    estimate.elasticity.slaBreachHours.map((h) => (
+                      <span
+                        key={h}
+                        className="inline-flex items-center gap-1 rounded-full border border-[#B97A58]/50 bg-[#B97A58]/15 px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-[#8E5132]"
+                      >
+                        <AlertTriangle className="h-3 w-3" />
+                        {String(h).padStart(2, "0")}:00
+                      </span>
+                    ))
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Elasticity SVG Chart */}
+            <div className="overflow-x-auto rounded-xl border border-[#E7E4DE] bg-[#F6F3ED]/75 p-4">
+              <div className="mb-2.5 flex flex-wrap items-center gap-4 font-mono text-[11px] text-[#747783]">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-0.5 w-4 bg-[#A39BC8]" />
+                  Needed Instances
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-0.5 w-4 bg-[#91A697]" />
+                  Active Instances (
+                  {workload.proactiveBuffer ? "+1 buffer" : "1-hr delay"})
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-0.5 w-4 border-t-2 border-dashed border-[#747783]" />
+                  Fixed Peak ({estimate.elasticity.fixedPeakInstances})
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-3 w-3 rounded-xs bg-[#B97A58]/30" />
+                  SLA Breach Hour
+                </span>
+              </div>
+
+              {(() => {
+                const w = 680;
+                const h = 210;
+                const padL = 36;
+                const padR = 14;
+                const padT = 14;
+                const padB = 26;
+                const plotW = w - padL - padR;
+                const plotH = h - padT - padB;
+                const colW = plotW / 24;
+                const toX = (hr: number) => padL + hr * colW + colW / 2;
+                const toY = (inst: number) =>
+                  padT + plotH - (inst / maxElasticityInstances) * plotH;
+
+                const neededPts = estimate.elasticity.hourly
+                  .map((r) => `${toX(r.hour)},${toY(r.neededInstances)}`)
+                  .join(" ");
+                const activePts = estimate.elasticity.hourly
+                  .map((r) => `${toX(r.hour)},${toY(r.activeInstances)}`)
+                  .join(" ");
+                const fixedY = toY(estimate.elasticity.fixedPeakInstances);
+
+                return (
+                  <svg
+                    viewBox={`0 0 ${w} ${h}`}
+                    className="h-auto w-full min-w-[520px]"
+                    role="img"
+                    aria-label="24-hour elasticity instance comparison chart"
+                  >
+                    {/* Breach hour copper column highlights */}
+                    {estimate.elasticity.hourly.map((row) =>
+                      row.slaBreach ? (
+                        <rect
+                          key={`breach-${row.hour}`}
+                          x={padL + row.hour * colW}
+                          y={padT}
+                          width={colW}
+                          height={plotH}
+                          fill="#B97A58"
+                          opacity={0.22}
+                        />
+                      ) : null
+                    )}
+
+                    {/* Y-axis ticks */}
+                    {[
+                      0,
+                      Math.ceil(maxElasticityInstances / 2),
+                      maxElasticityInstances,
+                    ].map((tick) => (
                       <g key={`ytick-${tick}`}>
                         <line
                           x1={padL}
                           y1={toY(tick)}
                           x2={w - padR}
                           y2={toY(tick)}
-                          stroke="#e2e8f0"
+                          stroke="#E7E4DE"
                           strokeWidth={1}
                         />
                         <text
@@ -1317,432 +1376,456 @@ export default function CloudWiseDashboard({
                           y={toY(tick) + 3}
                           textAnchor="end"
                           fontSize="10"
-                          fill="#64748b"
+                          fontFamily="monospace"
+                          fill="#747783"
                         >
                           {tick}
                         </text>
                       </g>
-                    )
-                  )}
+                    ))}
 
-                  {/* Fixed Peak dashed line */}
-                  <line
-                    x1={padL}
-                    y1={fixedY}
-                    x2={w - padR}
-                    y2={fixedY}
-                    stroke="#64748b"
-                    strokeWidth={1.75}
-                    strokeDasharray="5 4"
-                  />
+                    {/* Fixed Peak dashed line */}
+                    <line
+                      x1={padL}
+                      y1={fixedY}
+                      x2={w - padR}
+                      y2={fixedY}
+                      stroke="#747783"
+                      strokeWidth={1.5}
+                      strokeDasharray="5 4"
+                    />
 
-                  {/* Needed Instances Line */}
-                  <polyline
-                    fill="none"
-                    stroke="#4f46e5"
-                    strokeWidth={2.25}
-                    points={neededPts}
-                  />
+                    {/* Needed Instances Line */}
+                    <polyline
+                      fill="none"
+                      stroke="#5F578A"
+                      strokeWidth={2.25}
+                      points={neededPts}
+                    />
 
-                  {/* Active Instances Line */}
-                  <polyline
-                    fill="none"
-                    stroke="#059669"
-                    strokeWidth={2.25}
-                    points={activePts}
-                  />
+                    {/* Active Instances Line */}
+                    <polyline
+                      fill="none"
+                      stroke="#91A697"
+                      strokeWidth={2.25}
+                      points={activePts}
+                    />
 
-                  {/* Data points & X-axis labels */}
-                  {estimate.elasticity.hourly.map((row) => (
-                    <g key={`pt-${row.hour}`}>
-                      <circle
-                        cx={toX(row.hour)}
-                        cy={toY(row.neededInstances)}
-                        r={row.slaBreach ? 4 : 2.5}
-                        fill={row.slaBreach ? "#e11d48" : "#4f46e5"}
-                      >
-                        <title>{`Hour ${row.hour}: Needed ${row.neededInstances}, Active ${row.activeInstances}, RPS ${row.rps}${row.slaBreach ? ` (SLA Breach: ${row.unservedRps} unserved req/s)` : ""}`}</title>
-                      </circle>
-                      <circle
-                        cx={toX(row.hour)}
-                        cy={toY(row.activeInstances)}
-                        r={2.5}
-                        fill="#059669"
+                    {/* Data points & X-axis labels */}
+                    {estimate.elasticity.hourly.map((row) => (
+                      <g key={`pt-${row.hour}`}>
+                        <circle
+                          cx={toX(row.hour)}
+                          cy={toY(row.neededInstances)}
+                          r={row.slaBreach ? 4 : 2.5}
+                          fill={row.slaBreach ? "#B97A58" : "#5F578A"}
+                        >
+                          <title>{`Hour ${row.hour}: Needed ${row.neededInstances}, Active ${row.activeInstances}, RPS ${row.rps}${row.slaBreach ? ` (SLA Breach: ${row.unservedRps} unserved req/s)` : ""}`}</title>
+                        </circle>
+                        <circle
+                          cx={toX(row.hour)}
+                          cy={toY(row.activeInstances)}
+                          r={2.5}
+                          fill="#3D5A45"
+                        />
+                        <text
+                          x={toX(row.hour)}
+                          y={h - 8}
+                          textAnchor="middle"
+                          fontSize="9"
+                          fontFamily="monospace"
+                          fontWeight={row.slaBreach ? "700" : "400"}
+                          fill={row.slaBreach ? "#B97A58" : "#747783"}
+                        >
+                          {String(row.hour).padStart(2, "0")}
+                        </text>
+                      </g>
+                    ))}
+                  </svg>
+                );
+              })()}
+            </div>
+
+            {/* Compact Hourly Detail Strip */}
+            <div className="mt-4">
+              <p className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#747783]">
+                Hourly Simulation Detail (Breach &amp; Unserved RPS Strip)
+              </p>
+              <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-6 md:grid-cols-8">
+                {estimate.elasticity.hourly.map((row) => (
+                  <div
+                    key={row.hour}
+                    className={`rounded-lg border px-2 py-1.5 font-mono text-[10px] tabular-nums transition-colors ${
+                      row.slaBreach
+                        ? "border-[#B97A58]/70 bg-[#B97A58]/12 text-[#202332]"
+                        : "border-[#E7E4DE] bg-[#F6F3ED]/80 text-[#202332]"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between font-semibold">
+                      <span>{String(row.hour).padStart(2, "0")}:00</span>
+                      <span>
+                        {row.activeInstances}/{row.neededInstances}
+                      </span>
+                    </div>
+                    <div className="text-[10px] text-[#747783]">
+                      {row.rps} req/s
+                    </div>
+                    {row.slaBreach ? (
+                      <div className="mt-0.5 font-semibold text-[#B97A58]">
+                        -{row.unservedRps} req/s
+                      </div>
+                    ) : (
+                      <div className="mt-0.5 text-[10px] text-[#3D5A45]">
+                        SLA OK
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          {/* Mixed Plan Optimizer Card */}
+          <section className="cw-card flex flex-col justify-between rounded-2xl p-6">
+            <div>
+              <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#747783]">
+                04 / HYBRID COMMITMENT
+              </span>
+              <h2 className="mt-1 flex items-center gap-2 font-serif text-2xl tracking-tight text-[#202332]">
+                <Cpu
+                  className="h-5 w-5 text-[#A39BC8]"
+                  aria-hidden="true"
+                />
+                4. Mixed Plan Optimizer
+              </h2>
+              <p className="mt-0.5 text-xs text-[#747783]">
+                Optimal split of 40%-off Reserved base + On-Demand burst for{" "}
+                {ABES_RATE_CARD.iaas[estimate.mixedPlan.iaasSize].label}.
+              </p>
+
+              <div className="mt-4 rounded-xl border border-[#202332] bg-[#202332] p-4 text-[#F6F3ED]">
+                <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#A39BC8]">
+                  Recommended Base Reservation
+                </p>
+                <p className="mt-1.5 font-serif text-3xl leading-none tabular-nums">
+                  {estimate.mixedPlan.reservedBaseCount} Reserved Instance
+                  {estimate.mixedPlan.reservedBaseCount === 1 ? "" : "s"}
+                </p>
+                <p className="mt-2 font-mono text-xs text-[#F6F3ED]/80">
+                  Total Mixed Cost:{" "}
+                  <strong className="text-[#91A697] tabular-nums">
+                    {formatInr(estimate.mixedPlan.totalMonthlyCost)}/mo
+                  </strong>
+                </p>
+              </div>
+
+              <dl className="mt-5 space-y-2.5 text-xs">
+                <div className="flex items-center justify-between border-b border-[#E7E4DE] pb-2">
+                  <dt className="text-[#747783]">Reserved Base Compute</dt>
+                  <dd className="font-mono font-semibold tabular-nums text-[#202332]">
+                    {formatInr(estimate.mixedPlan.reservedMonthlyCost)}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between border-b border-[#E7E4DE] pb-2">
+                  <dt className="text-[#747783]">On-Demand Burst Compute</dt>
+                  <dd className="font-mono font-semibold tabular-nums text-[#202332]">
+                    {formatInr(estimate.mixedPlan.onDemandBurstMonthlyCost)}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between border-b border-[#E7E4DE] pb-2">
+                  <dt className="text-[#747783]">Storage + Transfer</dt>
+                  <dd className="font-mono font-semibold tabular-nums text-[#202332]">
+                    {formatInr(
+                      estimate.mixedPlan.storageCost +
+                        estimate.mixedPlan.transferCost
+                    )}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between pt-1">
+                  <dt className="font-semibold text-[#202332]">
+                    Mixed Plan Total
+                  </dt>
+                  <dd className="font-mono text-sm font-bold tabular-nums text-[#B97A58]">
+                    {formatInr(estimate.mixedPlan.totalMonthlyCost)}/mo
+                  </dd>
+                </div>
+              </dl>
+            </div>
+
+            <div className="mt-5 space-y-2 rounded-xl border border-[#91A697]/60 bg-[#91A697]/14 p-3.5 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="font-medium text-[#202332]">
+                  Savings vs Pure On-Demand
+                </span>
+                <span className="font-mono font-bold tabular-nums text-[#2F4A36]">
+                  {formatInr(estimate.mixedPlan.savingsVsPureOnDemand)}/mo
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="font-medium text-[#202332]">
+                  Savings vs Pure Reserved
+                </span>
+                <span className="font-mono font-bold tabular-nums text-[#2F4A36]">
+                  {formatInr(estimate.mixedPlan.savingsVsPureReserved)}/mo
+                </span>
+              </div>
+            </div>
+          </section>
+        </div>
+      </Reveal>
+
+      {/* 6. 1–48 Month Break-Even Chart */}
+      <Reveal delayMs={120}>
+        <section className="cw-card rounded-2xl p-6">
+          <div className="mb-5 flex flex-wrap items-start justify-between gap-3 border-b border-[#E7E4DE] pb-4">
+            <div>
+              <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#747783]">
+                05 / LONG-TERM HORIZON
+              </span>
+              <h2 className="mt-1 flex items-center gap-2 font-serif text-2xl tracking-tight text-[#202332] sm:text-3xl">
+                <TrendingDown
+                  className="h-5 w-5 text-[#B97A58]"
+                  aria-hidden="true"
+                />
+                5. 1–48 Month Cloud vs On-Premise Break-Even Analysis
+              </h2>
+              <p className="mt-0.5 text-xs text-[#747783]">
+                Cumulative TCO comparing {estimate.breakEven.cloudOptionLabel}{" "}
+                against On-Premise CapEx (₹2,40,000/server + ₹3,000/mo upkeep).
+              </p>
+            </div>
+
+            <div
+              className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 font-mono text-xs font-semibold ${
+                estimate.breakEven.breakEvenMonth !== null
+                  ? "border-[#B97A58]/50 bg-[#B97A58]/14 text-[#8E5132]"
+                  : "border-[#91A697]/60 bg-[#91A697]/16 text-[#2F4A36]"
+              }`}
+            >
+              <Server className="h-4 w-4" />
+              {estimate.breakEven.breakEvenMonth !== null
+                ? `Break-Even at Month ${estimate.breakEven.breakEvenMonth}`
+                : `Cloud stays cheaper for all ${estimate.breakEven.horizonMonths} months`}
+            </div>
+          </div>
+
+          <div className="overflow-x-auto rounded-xl border border-[#E7E4DE] bg-[#F6F3ED]/75 p-4">
+            <div className="mb-2.5 flex flex-wrap items-center gap-4 font-mono text-[11px] text-[#747783]">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-0.5 w-4 bg-[#202332]" />
+                Cloud Cumulative ({estimate.breakEven.cloudOptionLabel})
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-0.5 w-4 bg-[#B97A58]" />
+                On-Premise Cumulative
+              </span>
+            </div>
+
+            {(() => {
+              const w = 740;
+              const h = 230;
+              const padL = 62;
+              const padR = 24;
+              const padT = 18;
+              const padB = 28;
+              const plotW = w - padL - padR;
+              const plotH = h - padT - padB;
+              const horizon = estimate.breakEven.horizonMonths;
+
+              const toX = (month: number) =>
+                padL + ((month - 1) / Math.max(1, horizon - 1)) * plotW;
+              const toY = (cost: number) =>
+                padT + plotH - (cost / maxBreakEvenCost) * plotH;
+
+              const cloudPts = estimate.breakEven.series
+                .map((p) => `${toX(p.month)},${toY(p.cloudCumulative)}`)
+                .join(" ");
+              const onPremPts = estimate.breakEven.series
+                .map((p) => `${toX(p.month)},${toY(p.onPremiseCumulative)}`)
+                .join(" ");
+
+              const bePoint =
+                estimate.breakEven.breakEvenMonth !== null
+                  ? estimate.breakEven.series.find(
+                      (p) => p.month === estimate.breakEven.breakEvenMonth
+                    ) ?? null
+                  : null;
+
+              return (
+                <svg
+                  viewBox={`0 0 ${w} ${h}`}
+                  className="h-auto w-full min-w-[540px]"
+                  role="img"
+                  aria-label="1 to 48 month cumulative cloud versus on-premise break-even chart"
+                >
+                  {/* Y-axis gridlines */}
+                  {[0, 0.25, 0.5, 0.75, 1].map((frac) => {
+                    const val = maxBreakEvenCost * frac;
+                    const yPos = toY(val);
+                    return (
+                      <g key={frac}>
+                        <line
+                          x1={padL}
+                          y1={yPos}
+                          x2={w - padR}
+                          y2={yPos}
+                          stroke="#E7E4DE"
+                          strokeWidth={1}
+                        />
+                        <text
+                          x={padL - 8}
+                          y={yPos + 3}
+                          textAnchor="end"
+                          fontSize="10"
+                          fontFamily="monospace"
+                          fill="#747783"
+                        >
+                          {formatCompactInr(val)}
+                        </text>
+                      </g>
+                    );
+                  })}
+
+                  {/* X-axis month markers */}
+                  {[1, 12, 24, 36, 48].map((m) => (
+                    <g key={m}>
+                      <line
+                        x1={toX(m)}
+                        y1={padT}
+                        x2={toX(m)}
+                        y2={padT + plotH}
+                        stroke="#EFECE4"
+                        strokeWidth={1}
                       />
                       <text
-                        x={toX(row.hour)}
+                        x={toX(m)}
                         y={h - 8}
                         textAnchor="middle"
-                        fontSize="9"
-                        fontWeight={row.slaBreach ? "700" : "400"}
-                        fill={row.slaBreach ? "#be123c" : "#64748b"}
+                        fontSize="10"
+                        fontFamily="monospace"
+                        fill="#747783"
                       >
-                        {String(row.hour).padStart(2, "0")}
+                        Mo {m}
                       </text>
                     </g>
                   ))}
+
+                  {/* Cloud Cumulative Line */}
+                  <polyline
+                    fill="none"
+                    stroke="#202332"
+                    strokeWidth={2.5}
+                    points={cloudPts}
+                  />
+
+                  {/* On-Premise Cumulative Line */}
+                  <polyline
+                    fill="none"
+                    stroke="#B97A58"
+                    strokeWidth={2.5}
+                    points={onPremPts}
+                  />
+
+                  {/* Break-Even Vertical Marker & Dot */}
+                  {bePoint && (
+                    <g>
+                      <line
+                        x1={toX(bePoint.month)}
+                        y1={padT}
+                        x2={toX(bePoint.month)}
+                        y2={padT + plotH}
+                        stroke="#91A697"
+                        strokeWidth={1.75}
+                        strokeDasharray="4 3"
+                      />
+                      <circle
+                        cx={toX(bePoint.month)}
+                        cy={toY(bePoint.onPremiseCumulative)}
+                        r={5}
+                        fill="#91A697"
+                        stroke="#202332"
+                        strokeWidth={1.5}
+                      />
+                      <rect
+                        x={Math.min(
+                          w - 150,
+                          Math.max(padL, toX(bePoint.month) - 55)
+                        )}
+                        y={padT + 2}
+                        width={122}
+                        height={20}
+                        rx={4}
+                        fill="#202332"
+                      />
+                      <text
+                        x={Math.min(
+                          w - 89,
+                          Math.max(padL + 61, toX(bePoint.month) + 6)
+                        )}
+                        y={padT + 15}
+                        textAnchor="middle"
+                        fontSize="10"
+                        fontFamily="monospace"
+                        fontWeight="600"
+                        fill="#F6F3ED"
+                      >
+                        Break-Even: Mo {bePoint.month}
+                      </text>
+                    </g>
+                  )}
                 </svg>
               );
             })()}
           </div>
 
-          {/* Compact Hourly Detail Strip (highlighting unservedRps on breach hours) */}
-          <div className="mt-4">
-            <p className="mb-2 text-xs font-semibold text-slate-700">
-              Hourly Simulation Detail (Breach &amp; Unserved RPS Strip)
-            </p>
-            <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-6 md:grid-cols-8">
-              {estimate.elasticity.hourly.map((row) => (
+          {/* Milestone TCO Summary Strip */}
+          <div className="mt-4 grid gap-3 sm:grid-cols-4">
+            {[1, 12, 24, 48].map((month) => {
+              const pt = estimate.breakEven.series.find(
+                (p) => p.month === month
+              );
+              if (!pt) return null;
+              const cloudCheaper = pt.cloudCumulative < pt.onPremiseCumulative;
+              return (
                 <div
-                  key={row.hour}
-                  className={`rounded-lg border px-2 py-1.5 text-[11px] tabular-nums ${
-                    row.slaBreach
-                      ? "border-rose-300 bg-rose-50 text-rose-900"
-                      : "border-slate-200 bg-slate-50/70 text-slate-700"
-                  }`}
+                  key={month}
+                  className="rounded-xl border border-[#E7E4DE] bg-[#F6F3ED] p-3.5 text-xs"
                 >
-                  <div className="flex items-center justify-between font-bold">
-                    <span>{String(row.hour).padStart(2, "0")}:00</span>
-                    <span>
-                      {row.activeInstances}/{row.neededInstances}
+                  <div className="flex items-center justify-between font-mono font-semibold text-[#202332]">
+                    <span>Month {month}</span>
+                    <span
+                      className={
+                        cloudCheaper ? "text-[#3D5A45]" : "text-[#B97A58]"
+                      }
+                    >
+                      {cloudCheaper ? "Cloud cheaper" : "On-Prem cheaper"}
                     </span>
                   </div>
-                  <div className="text-[10px] text-slate-500">
-                    {row.rps} req/s
+                  <div className="mt-2 space-y-1 font-mono text-[11px] tabular-nums text-[#747783]">
+                    <div className="flex justify-between">
+                      <span>Cloud:</span>
+                      <span className="font-semibold text-[#202332]">
+                        {formatInr(pt.cloudCumulative)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>On-Premise:</span>
+                      <span className="font-semibold text-[#202332]">
+                        {formatInr(pt.onPremiseCumulative)}
+                      </span>
+                    </div>
                   </div>
-                  {row.slaBreach ? (
-                    <div className="mt-0.5 font-semibold text-rose-700">
-                      -{row.unservedRps} req/s
-                    </div>
-                  ) : (
-                    <div className="mt-0.5 text-[10px] text-emerald-700">
-                      SLA OK
-                    </div>
-                  )}
                 </div>
-              ))}
-            </div>
+              );
+            })}
           </div>
         </section>
-
-        {/* Mixed Plan Optimizer Card */}
-        <section className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div>
-            <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900">
-              <Cpu className="h-5 w-5 text-indigo-600" />
-              4. Mixed Plan Optimizer
-            </h2>
-            <p className="mt-0.5 text-xs text-slate-500">
-              Optimal split of 40%-off Reserved base + On-Demand burst for{" "}
-              {ABES_RATE_CARD.iaas[estimate.mixedPlan.iaasSize].label}.
-            </p>
-
-            <div className="mt-4 rounded-xl border border-indigo-200 bg-indigo-50/60 p-4">
-              <p className="text-xs font-semibold uppercase tracking-wide text-indigo-700">
-                Recommended Base Reservation
-              </p>
-              <p className="mt-1 text-2xl font-extrabold tabular-nums text-indigo-950">
-                {estimate.mixedPlan.reservedBaseCount} Reserved Instance
-                {estimate.mixedPlan.reservedBaseCount === 1 ? "" : "s"}
-              </p>
-              <p className="mt-1 text-xs text-indigo-800">
-                Total Mixed Monthly Cost:{" "}
-                <strong className="tabular-nums">
-                  {formatInr(estimate.mixedPlan.totalMonthlyCost)}/mo
-                </strong>
-              </p>
-            </div>
-
-            <dl className="mt-4 space-y-2.5 text-sm">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                <dt className="text-slate-600">Reserved Base Compute</dt>
-                <dd className="font-semibold tabular-nums text-slate-900">
-                  {formatInr(estimate.mixedPlan.reservedMonthlyCost)}
-                </dd>
-              </div>
-              <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                <dt className="text-slate-600">On-Demand Burst Compute</dt>
-                <dd className="font-semibold tabular-nums text-slate-900">
-                  {formatInr(estimate.mixedPlan.onDemandBurstMonthlyCost)}
-                </dd>
-              </div>
-              <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                <dt className="text-slate-600">Storage + Transfer</dt>
-                <dd className="font-semibold tabular-nums text-slate-900">
-                  {formatInr(
-                    estimate.mixedPlan.storageCost +
-                      estimate.mixedPlan.transferCost
-                  )}
-                </dd>
-              </div>
-              <div className="flex items-center justify-between pt-1">
-                <dt className="font-semibold text-slate-900">
-                  Mixed Plan Total
-                </dt>
-                <dd className="text-base font-bold tabular-nums text-indigo-700">
-                  {formatInr(estimate.mixedPlan.totalMonthlyCost)}/mo
-                </dd>
-              </div>
-            </dl>
-          </div>
-
-          <div className="mt-5 space-y-2 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5 text-xs">
-            <div className="flex items-center justify-between">
-              <span className="font-medium text-emerald-900">
-                Savings vs Pure On-Demand
-              </span>
-              <span className="font-bold tabular-nums text-emerald-700">
-                {formatInr(estimate.mixedPlan.savingsVsPureOnDemand)}/mo
-              </span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="font-medium text-emerald-900">
-                Savings vs Pure Reserved
-              </span>
-              <span className="font-bold tabular-nums text-emerald-700">
-                {formatInr(estimate.mixedPlan.savingsVsPureReserved)}/mo
-              </span>
-            </div>
-          </div>
-        </section>
-      </div>
-
-      {/* 6. 1–48 Month Break-Even Chart */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900">
-              <TrendingDown className="h-5 w-5 text-indigo-600" />
-              5. 1–48 Month Cloud vs On-Premise Break-Even Analysis
-            </h2>
-            <p className="text-xs text-slate-500">
-              Cumulative TCO comparing {estimate.breakEven.cloudOptionLabel}{" "}
-              against On-Premise CapEx (₹2,40,000/server + ₹3,000/mo upkeep).
-            </p>
-          </div>
-
-          <div
-            className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold ${
-              estimate.breakEven.breakEvenMonth !== null
-                ? "border-amber-300 bg-amber-50 text-amber-900"
-                : "border-emerald-300 bg-emerald-50 text-emerald-900"
-            }`}
-          >
-            <Server className="h-4 w-4" />
-            {estimate.breakEven.breakEvenMonth !== null
-              ? `Break-Even at Month ${estimate.breakEven.breakEvenMonth}`
-              : `Cloud stays cheaper for all ${estimate.breakEven.horizonMonths} months`}
-          </div>
-        </div>
-
-        <div className="overflow-x-auto rounded-xl border border-slate-100 bg-slate-50/70 p-3">
-          <div className="mb-2 flex flex-wrap items-center gap-4 text-xs font-medium text-slate-600">
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-0.5 w-4 bg-indigo-600" />
-              Cloud Cumulative ({estimate.breakEven.cloudOptionLabel})
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-0.5 w-4 bg-rose-600" />
-              On-Premise Cumulative
-            </span>
-          </div>
-
-          {(() => {
-            const w = 740;
-            const h = 230;
-            const padL = 62;
-            const padR = 24;
-            const padT = 18;
-            const padB = 28;
-            const plotW = w - padL - padR;
-            const plotH = h - padT - padB;
-            const horizon = estimate.breakEven.horizonMonths;
-
-            const toX = (month: number) =>
-              padL + ((month - 1) / Math.max(1, horizon - 1)) * plotW;
-            const toY = (cost: number) =>
-              padT + plotH - (cost / maxBreakEvenCost) * plotH;
-
-            const cloudPts = estimate.breakEven.series
-              .map((p) => `${toX(p.month)},${toY(p.cloudCumulative)}`)
-              .join(" ");
-            const onPremPts = estimate.breakEven.series
-              .map((p) => `${toX(p.month)},${toY(p.onPremiseCumulative)}`)
-              .join(" ");
-
-            const bePoint =
-              estimate.breakEven.breakEvenMonth !== null
-                ? estimate.breakEven.series.find(
-                    (p) => p.month === estimate.breakEven.breakEvenMonth
-                  ) ?? null
-                : null;
-
-            return (
-              <svg
-                viewBox={`0 0 ${w} ${h}`}
-                className="h-auto w-full min-w-[540px]"
-                role="img"
-                aria-label="1 to 48 month cumulative cloud versus on-premise break-even chart"
-              >
-                {/* Y-axis gridlines */}
-                {[0, 0.25, 0.5, 0.75, 1].map((frac) => {
-                  const val = maxBreakEvenCost * frac;
-                  const yPos = toY(val);
-                  return (
-                    <g key={frac}>
-                      <line
-                        x1={padL}
-                        y1={yPos}
-                        x2={w - padR}
-                        y2={yPos}
-                        stroke="#e2e8f0"
-                        strokeWidth={1}
-                      />
-                      <text
-                        x={padL - 8}
-                        y={yPos + 3}
-                        textAnchor="end"
-                        fontSize="10"
-                        fill="#64748b"
-                      >
-                        {formatCompactInr(val)}
-                      </text>
-                    </g>
-                  );
-                })}
-
-                {/* X-axis month markers */}
-                {[1, 12, 24, 36, 48].map((m) => (
-                  <g key={m}>
-                    <line
-                      x1={toX(m)}
-                      y1={padT}
-                      x2={toX(m)}
-                      y2={padT + plotH}
-                      stroke="#f1f5f9"
-                      strokeWidth={1}
-                    />
-                    <text
-                      x={toX(m)}
-                      y={h - 8}
-                      textAnchor="middle"
-                      fontSize="10"
-                      fill="#64748b"
-                    >
-                      Mo {m}
-                    </text>
-                  </g>
-                ))}
-
-                {/* Cloud Cumulative Line */}
-                <polyline
-                  fill="none"
-                  stroke="#4f46e5"
-                  strokeWidth={2.5}
-                  points={cloudPts}
-                />
-
-                {/* On-Premise Cumulative Line */}
-                <polyline
-                  fill="none"
-                  stroke="#e11d48"
-                  strokeWidth={2.5}
-                  points={onPremPts}
-                />
-
-                {/* Break-Even Vertical Marker & Dot */}
-                {bePoint && (
-                  <g>
-                    <line
-                      x1={toX(bePoint.month)}
-                      y1={padT}
-                      x2={toX(bePoint.month)}
-                      y2={padT + plotH}
-                      stroke="#d97706"
-                      strokeWidth={1.5}
-                      strokeDasharray="4 3"
-                    />
-                    <circle
-                      cx={toX(bePoint.month)}
-                      cy={toY(bePoint.onPremiseCumulative)}
-                      r={5}
-                      fill="#d97706"
-                      stroke="#ffffff"
-                      strokeWidth={1.5}
-                    />
-                    <rect
-                      x={Math.min(w - 150, Math.max(padL, toX(bePoint.month) - 55))}
-                      y={padT + 2}
-                      width={116}
-                      height={20}
-                      rx={4}
-                      fill="#fef3c7"
-                      stroke="#f59e0b"
-                    />
-                    <text
-                      x={Math.min(w - 92, Math.max(padL + 58, toX(bePoint.month) + 3))}
-                      y={padT + 15}
-                      textAnchor="middle"
-                      fontSize="10"
-                      fontWeight="700"
-                      fill="#92400e"
-                    >
-                      Break-Even: Mo {bePoint.month}
-                    </text>
-                  </g>
-                )}
-              </svg>
-            );
-          })()}
-        </div>
-
-        {/* Milestone TCO Summary Strip */}
-        <div className="mt-4 grid gap-3 sm:grid-cols-4">
-          {[1, 12, 24, 48].map((month) => {
-            const pt = estimate.breakEven.series.find(
-              (p) => p.month === month
-            );
-            if (!pt) return null;
-            const cloudCheaper = pt.cloudCumulative < pt.onPremiseCumulative;
-            return (
-              <div
-                key={month}
-                className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs"
-              >
-                <div className="flex items-center justify-between font-bold text-slate-800">
-                  <span>Month {month}</span>
-                  <span
-                    className={
-                      cloudCheaper ? "text-indigo-700" : "text-rose-700"
-                    }
-                  >
-                    {cloudCheaper ? "Cloud cheaper" : "On-Prem cheaper"}
-                  </span>
-                </div>
-                <div className="mt-1.5 space-y-0.5 tabular-nums text-slate-600">
-                  <div className="flex justify-between">
-                    <span>Cloud:</span>
-                    <span className="font-semibold text-slate-900">
-                      {formatInr(pt.cloudCumulative)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>On-Premise:</span>
-                    <span className="font-semibold text-slate-900">
-                      {formatInr(pt.onPremiseCumulative)}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
+      </Reveal>
 
       {/* Footer Rate-Card Hint */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs text-slate-500">
-        <span className="inline-flex items-center gap-1.5">
-          <HardDrive className="h-3.5 w-3.5 text-slate-400" />
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E7E4DE] bg-[#FBF9F5] px-4 py-3 font-mono text-[11px] text-[#747783]">
+        <span className="inline-flex items-center gap-2">
+          <HardDrive className="h-3.5 w-3.5 text-[#A39BC8]" />
           Target Utilisation: {SYSTEM_PARAMS.targetUtilisation * 100}% · Min
           Instances: {SYSTEM_PARAMS.minimumInstances} · Scale-Up Delay:{" "}
           {SYSTEM_PARAMS.scaleUpDelayHours} hr
