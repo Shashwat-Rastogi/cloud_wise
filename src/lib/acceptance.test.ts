@@ -234,17 +234,22 @@ describe("CloudWise Gate 1 Black-Box Acceptance Suite", () => {
     capturedPdfSaves.length = 0;
 
     const preset = TRAFFIC_TEMPLATES["food-delivery"];
-    const estimate = runEstimate({
-      name: "Food Delivery — Peak Test",
-      users: preset.users,
-      hourlyRps: [...preset.hourlyRps],
-      storageGb: preset.storageGb,
-      dataOutGb: preset.dataOutGb,
-      needsOsControl: false,
-      dataMustStayOnCampus: false,
-      iaasSize: "medium",
-      proactiveBuffer: false,
-    });
+    const estimate = runEstimate(
+      {
+        name: "Food Delivery — Peak Test",
+        users: preset.users,
+        hourlyRps: [...preset.hourlyRps],
+        storageGb: preset.storageGb,
+        dataOutGb: preset.dataOutGb,
+        needsOsControl: false,
+        dataMustStayOnCampus: false,
+        iaasSize: "medium",
+        proactiveBuffer: false,
+        analysingOption: "paas",
+        onPremSizingMode: "match-selected",
+      },
+      { analysingOption: "paas", onPremSizingMode: "match-selected" }
+    );
 
     expect(() => exportScenarioPdf(estimate, "abc123def456")).not.toThrow();
     expect(capturedPdfSaves).toEqual(["cloudwise-food-delivery-peak-test.pdf"]);
@@ -253,6 +258,9 @@ describe("CloudWise Gate 1 Black-Box Acceptance Suite", () => {
     expect(capturedPdfText.some((s) => s.includes("INR "))).toBe(true);
     expect(capturedPdfText.some((s) => s.includes("SIMULATED CAPACITY-RELATED SLA BREACH"))).toBe(true);
     expect(capturedPdfText.some((s) => s.includes("70% target"))).toBe(true);
+    expect(capturedPdfText.some((s) => s.includes("PaaS App Instance"))).toBe(true);
+    expect(capturedPdfText.some((s) => s.includes("Reserved pricing not available for PaaS"))).toBe(true);
+    expect(capturedPdfText.some((s) => s.includes("On-Premise Sizing:"))).toBe(true);
 
     // Ensure every text call passed to jsPDF has zero forbidden Unicode glyphs
     for (const s of capturedPdfText) {
@@ -291,11 +299,24 @@ describe("CloudWise Gate 1 Black-Box Acceptance Suite", () => {
           dataMustStayOnCampus: preset.dataMustStayOnCampus,
           iaasSize: "medium",
           proactiveBuffer: false,
+          analysingOption: "paas",
+          onPremSizingMode: "match-selected",
         },
       })
     );
     expect(saveRes.status).toBe(201);
     const { id } = (await saveRes.json()) as { id: string };
+
+    const getRes = await scenarioByIdGet(
+      new NextRequest(`http://localhost/api/scenarios/${id}`),
+      { params: Promise.resolve({ id }) }
+    );
+    expect(getRes.status).toBe(200);
+    const fetched = (await getRes.json()) as {
+      scenario: { estimate: { analysingOption?: string; breakEven: { sizingMode?: string } } };
+    };
+    expect(fetched.scenario.estimate.analysingOption).toBe("paas");
+    expect(fetched.scenario.estimate.breakEven.sizingMode).toBe("match-selected");
 
     // 2. Render valid /scenario/[id]
     const validElement = await ScenarioPage({

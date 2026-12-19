@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { ABES_RATE_CARD, SYSTEM_PARAMS, TRAFFIC_TEMPLATES } from "@/config/cloudwise";
 import {
+  calculateBreakEven,
   calculateInstancesNeeded,
+  calculateMonthlyCosts,
+  computeOnPremServerCount,
+  getOnPremEffectiveCapacity,
+  resolveDefaultAnalysingOption,
   runEstimate,
 } from "@/lib/cloudwise-engine";
 import { buildFinOpsIntelligence } from "@/lib/finops-intelligence";
@@ -138,5 +144,166 @@ describe("CloudWise calculation engine", () => {
     expect(fallResult.breakEven.series[0].onPremiseCumulative).toBe(486000); // 2 on-prem servers needed at 420 peak RPS
     expect(typeof sanitizePdfText).toBe("function");
     expect(typeof exportScenarioPdf).toBe("function");
+  });
+
+  it("computes fair on-prem sizing across all modes using derived VM Large effective capacity", () => {
+    const derivedEff = getOnPremEffectiveCapacity();
+    expect(derivedEff).toBe(
+      ABES_RATE_CARD.iaas.large.capacityRps * SYSTEM_PARAMS.targetUtilisation
+    );
+
+    expect(
+      computeOnPremServerCount({
+        mode: "match-selected",
+        peakRps: 440,
+        selectedCloudPeakInstances: 4,
+        selectedEffectiveCapacityRps: 140,
+        proactiveBuffer: false,
+      })
+    ).toBe(2);
+
+    expect(
+      computeOnPremServerCount({
+        mode: "match-selected",
+        peakRps: 440,
+        selectedCloudPeakInstances: 4,
+        selectedEffectiveCapacityRps: 140,
+        proactiveBuffer: true,
+      })
+    ).toBe(3);
+
+    expect(
+      computeOnPremServerCount({
+        mode: "match-peak",
+        peakRps: 440,
+        selectedCloudPeakInstances: 4,
+        selectedEffectiveCapacityRps: 140,
+        proactiveBuffer: true,
+      })
+    ).toBe(2);
+
+    expect(
+      computeOnPremServerCount({
+        mode: "custom",
+        peakRps: 100,
+        selectedCloudPeakInstances: 1,
+        selectedEffectiveCapacityRps: 70,
+        proactiveBuffer: false,
+        customServers: 5,
+      })
+    ).toBe(5);
+  });
+
+  it("wires explicit analysingOption across elasticity, mixed plan, break-even crossover, and presets without breaking legacy calls", () => {
+    const paasSelected = runEstimate(
+      {
+        users: 500,
+        hourlyRps: Array(24).fill(210),
+        storageGb: 100,
+        dataOutGb: 100,
+        needsOsControl: false,
+        dataMustStayOnCampus: false,
+        iaasSize: "medium",
+        proactiveBuffer: false,
+        analysingOption: "paas",
+        onPremSizingMode: "match-selected",
+      },
+      {
+        analysingOption: "paas",
+        onPremSizingMode: "match-selected",
+      }
+    );
+
+    expect(paasSelected.analysingOption).toBe("paas");
+    expect(paasSelected.elasticity.instanceCapacityRps).toBe(150);
+    expect(paasSelected.elasticity.effectiveCapacityPerInstance).toBe(105);
+    expect(paasSelected.mixedPlan.available).toBe(false);
+    expect(paasSelected.mixedPlan.unavailableReason).toBe(
+      "Reserved pricing not available for PaaS"
+    );
+    expect(paasSelected.breakEven.cloudOptionLabel).toBe("PaaS App Instance");
+    expect(paasSelected.breakEven.serversUsed).toBe(1);
+    expect(paasSelected.breakEven.sensitivity).toHaveLength(3);
+    expect(paasSelected.breakEven.sensitivity?.[0].multiplier).toBe(1);
+    expect(paasSelected.breakEven.sensitivity?.[1].multiplier).toBe(2);
+    expect(paasSelected.breakEven.sensitivity?.[2].multiplier).toBe(4);
+
+    const highTraffic = runEstimate(
+      {
+        users: 2000,
+        hourlyRps: Array(24).fill(260),
+        storageGb: 200,
+        dataOutGb: 200,
+        needsOsControl: false,
+        dataMustStayOnCampus: false,
+        analysingOption: "iaas-large",
+        onPremSizingMode: "match-peak",
+      },
+      { analysingOption: "iaas-large", onPremSizingMode: "match-peak" }
+    );
+    const be = calculateBreakEven(highTraffic.workload, highTraffic.costs, 48, "iaas-large", {
+      mode: "match-peak",
+    });
+    expect(be.breakEvenMonth).not.toBeNull();
+    expect(be.breakEvenMonth!).toBeGreaterThanOrEqual(1);
+    expect(be.breakEvenMonth!).toBeLessThanOrEqual(48);
+
+    const saasRec = runEstimate({
+      users: 40,
+      hourlyRps: Array(24).fill(20),
+      storageGb: 10,
+      dataOutGb: 10,
+      needsOsControl: false,
+      dataMustStayOnCampus: false,
+    });
+    expect(saasRec.recommendation.serviceModel).toBe("SaaS");
+    expect(
+      resolveDefaultAnalysingOption(
+        saasRec.recommendation,
+        calculateMonthlyCosts(saasRec.workload),
+        "medium"
+      )
+    ).toBe("iaas-small");
+
+    const iaasRec = runEstimate({
+      users: 200,
+      hourlyRps: Array(24).fill(80),
+      storageGb: 20,
+      dataOutGb: 20,
+      needsOsControl: true,
+      dataMustStayOnCampus: false,
+      iaasSize: "large",
+    });
+    expect(
+      resolveDefaultAnalysingOption(
+        iaasRec.recommendation,
+        iaasRec.costs,
+        "large"
+      )
+    ).toBe("iaas-large");
+
+    for (const key of [
+      "college-erp",
+      "food-delivery",
+      "exam-portal",
+      "steady-saas",
+    ] as const) {
+      const tpl = TRAFFIC_TEMPLATES[key];
+      const est = runEstimate({
+        name: tpl.name,
+        users: tpl.users,
+        hourlyRps: [...tpl.hourlyRps],
+        storageGb: tpl.storageGb,
+        dataOutGb: tpl.dataOutGb,
+        needsOsControl: tpl.needsOsControl,
+        dataMustStayOnCampus: tpl.dataMustStayOnCampus,
+      });
+      for (const cost of est.costs) {
+        expect(Number.isFinite(cost.totalMonthlyCost)).toBe(true);
+        expect(cost.totalMonthlyCost).toBeGreaterThanOrEqual(0);
+      }
+      expect(Number.isNaN(est.elasticity.overProvisioningWastePercent)).toBe(false);
+      expect(Number.isNaN(est.mixedPlan.totalMonthlyCost)).toBe(false);
+    }
   });
 });
