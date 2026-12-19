@@ -50,6 +50,10 @@ import {
   computeWorkloadFingerprint,
 } from "@/lib/engineering-verdict";
 import {
+  assessOptionFeasibility,
+  compareRecommendedVsLowestFeasible,
+} from "@/lib/feasibility";
+import {
   buildFinOpsIntelligence,
   runSensitivityAnalysis,
 } from "@/lib/finops-intelligence";
@@ -387,5 +391,66 @@ describe("CloudWise 2.0 Engineering Intelligence Suite", () => {
     for (const line of capturedVerdictText) {
       expect(line).not.toMatch(/[₹→≤≥–—×÷]/);
     }
+  });
+
+  it("enforces hard constraints in Lowest-Cost Feasible Option vs Recommended Architecture", () => {
+    // When needsOsControl is true, PaaS and SaaS must be marked infeasible
+    const osEst = runEstimate({
+      name: "OS Locked",
+      users: 80,
+      hourlyRps: Array(24).fill(30),
+      storageGb: 20,
+      dataOutGb: 20,
+      needsOsControl: true,
+      dataMustStayOnCampus: false,
+      iaasSize: "medium",
+    });
+    const paasOpt = osEst.costs.find((c) => c.id === "paas")!;
+    expect(assessOptionFeasibility(paasOpt, osEst.workload).feasible).toBe(false);
+    const osComp = compareRecommendedVsLowestFeasible(osEst);
+    expect(osComp.lowestCostFeasibleOption.category).not.toBe("PaaS");
+    expect(osComp.lowestCostFeasibleOption.category).not.toBe("SaaS");
+
+    // When dataMustStayOnCampus is true, only On-Premise satisfies strict campus locality
+    const campusEst = runEstimate({
+      name: "Campus Locked",
+      users: 500,
+      hourlyRps: Array(24).fill(100),
+      storageGb: 50,
+      dataOutGb: 50,
+      needsOsControl: false,
+      dataMustStayOnCampus: true,
+      iaasSize: "medium",
+    });
+    const campusComp = compareRecommendedVsLowestFeasible(campusEst);
+    expect(campusComp.lowestCostFeasibleOption.id).toBe("on-premise");
+  });
+
+  it("validates exact instance boundaries and multi-step 1-hour scale-up delay progression", () => {
+    // Consecutive ramp: 140 -> 420 (3) -> 700 (5) -> 700 (5) -> 200 (2) on VM Medium (140 eff)
+    const hourly = Array(24).fill(140);
+    hourly[1] = 420; // needs 3, active 1 (delay)
+    hourly[2] = 700; // needs 5, active 3 (delay)
+    hourly[3] = 700; // needs 5, active 5 (caught up)
+    hourly[4] = 200; // needs 2, active 2 (immediate scale-down)
+
+    const ramp = runEstimate({
+      users: 300,
+      hourlyRps: hourly,
+      storageGb: 0,
+      dataOutGb: 0,
+      needsOsControl: false,
+      dataMustStayOnCampus: false,
+      iaasSize: "medium",
+    });
+
+    expect(ramp.elasticity.hourly[0].activeInstances).toBe(1);
+    expect(ramp.elasticity.hourly[1].neededInstances).toBe(3);
+    expect(ramp.elasticity.hourly[1].activeInstances).toBe(1);
+    expect(ramp.elasticity.hourly[2].neededInstances).toBe(5);
+    expect(ramp.elasticity.hourly[2].activeInstances).toBe(3);
+    expect(ramp.elasticity.hourly[3].activeInstances).toBe(5);
+    expect(ramp.elasticity.hourly[4].activeInstances).toBe(2);
+    expect(ramp.elasticity.slaBreachHours).toEqual([1, 2]);
   });
 });

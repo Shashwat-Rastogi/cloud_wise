@@ -131,7 +131,7 @@ export function EngineeringVerdictPanel({
           </div>
           <div className="rounded-xl border border-[#F6F3ED]/12 bg-[#191C29] p-4">
             <span className="font-mono text-[10px] uppercase tracking-wider text-[#A39BC8]">
-              Est. Monthly Cost
+              Lowest-Cost Feasible Option
             </span>
             <p className="mt-1 font-serif text-2xl text-[#91A697] tabular-nums">
               {formatInr(executiveSummary.estimatedMonthlyCostInr)}/mo
@@ -267,6 +267,13 @@ export function EngineeringVerdictPanel({
           <div className="mt-3 space-y-2 text-xs leading-relaxed text-[#747783]">
             <p className="rounded-xl border border-[#B97A58]/40 bg-[#B97A58]/10 p-3 text-[#202332]">
               {capacityVerdict.mostProblematicHourExplanation}
+            </p>
+            <p className="rounded-lg border border-[#E7E4DE] bg-[#F6F3ED] px-3 py-2 text-[11px] text-[#747783]">
+              <strong>Simulated Capacity-Related SLA Breach Note:</strong> This
+              simulation identifies hours where active instance capacity is
+              below calculated required capacity. It does not independently
+              establish actual service latency, request failure, or
+              availability.
             </p>
             <p>{capacityVerdict.pendingActivationNote}</p>
             <p>{capacityVerdict.bufferEffectivenessNote}</p>

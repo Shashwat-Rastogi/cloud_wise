@@ -456,7 +456,7 @@ export function exportEngineeringVerdictPdf(
   const { capacityVerdict } = verdict;
   writeWrappedBullets([
     `Peak Required Instances: ${capacityVerdict.peakRequiredInstances} | Effective Unit Capacity: ${capacityVerdict.effectiveCapacityPerInstanceRps} req/s (Total Peak Capacity: ${capacityVerdict.totalPeakCapacityRps} req/s)`,
-    `Highest Capacity Deficit: ${capacityVerdict.highestCapacityDeficitRps} req/s | SLA Breach Hours: ${capacityVerdict.slaBreachHours.length === 0 ? "0 hrs" : capacityVerdict.slaBreachHours.map((h) => `${String(h).padStart(2, "0")}:00`).join(", ")}`,
+    `Highest Capacity Deficit: ${capacityVerdict.highestCapacityDeficitRps} req/s | Simulated Capacity-Related SLA Breach Hours: ${capacityVerdict.slaBreachHours.length === 0 ? "0 hrs" : capacityVerdict.slaBreachHours.map((h) => `${String(h).padStart(2, "0")}:00`).join(", ")}`,
     `Most Problematic Hour: ${capacityVerdict.mostProblematicHourExplanation}`,
     `Pending Activation Rule: ${capacityVerdict.pendingActivationNote}`,
     `Fixed-Peak Waste Avoided: ${capacityVerdict.overProvisioningWastePercent}% | ${capacityVerdict.bufferEffectivenessNote}`,
@@ -466,7 +466,7 @@ export function exportEngineeringVerdictPdf(
   drawHeading("4", "FinOps Cost & Break-Even Analysis");
   const { financialVerdict } = verdict;
   writeWrappedBullets([
-    `Cheapest Monthly Plan: ${financialVerdict.cheapestFeasiblePlan} = ${formatInr(financialVerdict.monthlyTotalCostInr)}/mo (Compute ${formatInr(financialVerdict.cheapestOption.computeCost)}, Storage ${formatInr(financialVerdict.cheapestOption.storageCost)}, Transfer ${formatInr(financialVerdict.cheapestOption.transferCost)})`,
+    `Lowest-Cost Feasible Plan: ${financialVerdict.cheapestFeasiblePlan} = ${formatInr(financialVerdict.monthlyTotalCostInr)}/mo (Compute ${formatInr(financialVerdict.cheapestOption.computeCost)}, Storage ${formatInr(financialVerdict.cheapestOption.storageCost)}, Transfer ${formatInr(financialVerdict.cheapestOption.transferCost)})`,
     `Unit Cost: ${formatInr(financialVerdict.costPer1000RequestsInr)} per 1,000 requests`,
     `Elasticity Savings vs Fixed Peak: ${formatInr(financialVerdict.savingsVsFixedPeakInr)}/mo`,
     `Mixed Plan: ${financialVerdict.mixedPlanSummary}`,

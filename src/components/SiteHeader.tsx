@@ -188,7 +188,7 @@ export function SiteHeader() {
           : "border-b border-[#E7E4DE]/70 bg-[#F6F3ED]/85"
       }`}
     >
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 sm:px-6 lg:flex-nowrap lg:px-8">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-3 sm:px-6 lg:flex-nowrap lg:px-8">
         {/* Brand Identity */}
         <Link
           href="/"
@@ -212,7 +212,7 @@ export function SiteHeader() {
         <nav
           ref={navRef}
           aria-label="Primary Navigation"
-          className="flex flex-wrap items-center gap-1 sm:gap-1.5"
+          className="flex flex-wrap items-center gap-0.5 sm:gap-1"
         >
           {NAV_GROUPS.map((group) => {
             const active = isGroupActive(group.id);
@@ -296,7 +296,7 @@ export function SiteHeader() {
             <span className="font-semibold tracking-tight">
               {STUDENT_META.name}
             </span>
-            <span className="hidden font-mono text-[11px] text-[#747783] xl:inline tabular-nums">
+            <span className="hidden font-mono text-[11px] text-[#747783] 2xl:inline tabular-nums">
               {STUDENT_META.rollNo}
             </span>
             <ChevronDown

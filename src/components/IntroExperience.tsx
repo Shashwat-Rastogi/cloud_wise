@@ -315,7 +315,7 @@ export function IntroExperience() {
               <span>TOPOLOGY · DETERMINISTIC CORE</span>
               <span className="inline-flex items-center gap-1.5 text-[#91A697]">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#91A697]" />
-                70% SLA TARGET
+                70% TARGET UTILISATION
               </span>
             </div>
 

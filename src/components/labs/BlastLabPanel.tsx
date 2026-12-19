@@ -16,6 +16,7 @@ import {
   normalizeBlastConfig,
   runBlastLabSimulation,
 } from "@/lib/blast-lab";
+import { SLA_BREACH_DISCLAIMER } from "@/lib/feasibility";
 import type {
   BlastLabConfig,
   BlastTrafficPattern,
@@ -464,7 +465,7 @@ export function BlastLabPanel({
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-2.5 w-2.5 rounded-xs bg-[#B97A58]/40" />
-                SLA Breach Shortfall
+                Simulated Capacity-Related SLA Breach
               </span>
             </div>
 
@@ -614,7 +615,7 @@ export function BlastLabPanel({
               </span>
               {activeHourPoint.slaBreach ? (
                 <span className="inline-flex items-center gap-1 rounded-full bg-[#B97A58]/18 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#8E5132]">
-                  <AlertTriangle className="h-3 w-3" /> SLA BREACH
+                  <AlertTriangle className="h-3 w-3" /> SIMULATED SLA BREACH
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1 rounded-full bg-[#91A697]/22 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#2F4A36]">
@@ -677,10 +678,13 @@ export function BlastLabPanel({
 
           <div className="rounded-2xl border border-[#B97A58]/50 bg-[#B97A58]/10 p-5">
             <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#8E5132]">
-              What Fails First
+              What Fails First (Simulated Capacity-Related SLA Breach)
             </p>
             <p className="mt-2 text-xs leading-relaxed text-[#202332]">
               {result.firstFailureExplanation}
+            </p>
+            <p className="mt-2.5 border-t border-[#B97A58]/25 pt-2 text-[10.5px] leading-relaxed text-[#747783]">
+              {SLA_BREACH_DISCLAIMER}
             </p>
           </div>
         </div>

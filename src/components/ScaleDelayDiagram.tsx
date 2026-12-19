@@ -17,9 +17,9 @@ const TIMELINE_STEPS = [
     rps: 320,
     needed: 3,
     activeNoBuffer: 1,
-    status: "1-Hr Boot Lag → SLA Breach",
+    status: "1-Hr Boot Lag → Simulated Capacity-Related SLA Breach",
     detail:
-      "Traffic jumps to 320 req/s (needs 3). Two new VMs start booting now, so only 1 serves during 09:00.",
+      "Traffic jumps to 320 req/s (needs 3). Two new VMs start booting now, so only 1 serves during 09:00 (simulated capacity shortfall; does not prove actual downtime).",
   },
   {
     hour: "10:00",

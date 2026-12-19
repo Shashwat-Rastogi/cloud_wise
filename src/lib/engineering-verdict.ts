@@ -2,6 +2,10 @@ import { generateArchitectureBlueprint } from "@/lib/architecture-blueprint";
 import { runBlastLabSimulation } from "@/lib/blast-lab";
 import { normalizeWorkload, runEstimate } from "@/lib/cloudwise-engine";
 import { buildDecisionDna } from "@/lib/decision-dna";
+import {
+  compareRecommendedVsLowestFeasible,
+  SLA_BREACH_DISCLAIMER,
+} from "@/lib/feasibility";
 import { buildFinOpsIntelligence } from "@/lib/finops-intelligence";
 import {
   CLOUDWISE_CONFIG_VERSION,
@@ -84,6 +88,8 @@ export function buildEngineeringVerdict(
   const cheapest =
     estimate.costs.find((c) => c.id === estimate.cheapestOptionId) ??
     estimate.costs[0];
+  const feasibility = compareRecommendedVsLowestFeasible(estimate);
+  const lowestFeasible = feasibility.lowestCostFeasibleOption;
 
   const { elasticity, mixedPlan, breakEven, recommendation } = estimate;
 
@@ -98,7 +104,7 @@ export function buildEngineeringVerdict(
 
   const primaryEngineeringRisk =
     elasticity.totalSlaBreachHours > 0
-      ? `${elasticity.totalSlaBreachHours} simulated SLA breach hour(s) due to 1-hour scale-up delay (worst deficit ${blastLab.highestDeficitRps} req/s at ${String(blastLab.highestDeficitHour ?? 0).padStart(2, "0")}:00).`
+      ? `${elasticity.totalSlaBreachHours} simulated capacity-related SLA breach hour(s) due to 1-hour scale-up delay (worst deficit ${blastLab.highestDeficitRps} req/s at ${String(blastLab.highestDeficitHour ?? 0).padStart(2, "0")}:00).`
       : security.counts.needsAttention > 0
         ? `${security.counts.needsAttention} architectural security control(s) marked NEEDS ATTENTION.`
         : "Over-provisioning risk if run at fixed peak rather than elastic scaling.";
@@ -160,12 +166,15 @@ export function buildEngineeringVerdict(
       scenarioId: options.scenarioId,
       recommendedServiceModel: recommendation.serviceModel,
       recommendedDeploymentModel: recommendation.deploymentModel,
-      recommendedComputeStrategy: `${cheapest.label} (Mixed Plan option: ${mixedPlan.reservedBaseCount} reserved + burst @ ₹${mixedPlan.totalMonthlyCost.toLocaleString("en-IN")}/mo)`,
-      estimatedMonthlyCostInr: cheapest.totalMonthlyCost,
+      recommendedComputeStrategy: `${lowestFeasible.label} (Mixed Plan option: ${mixedPlan.reservedBaseCount} reserved + burst @ ₹${mixedPlan.totalMonthlyCost.toLocaleString("en-IN")}/mo)`,
+      estimatedMonthlyCostInr: lowestFeasible.totalMonthlyCost,
       keyFindings: [
-        `Architecture: ${recommendation.serviceModel} on ${recommendation.deploymentModel} Cloud via rules ${decisionDna.triggeredRules.map((r) => r.id).join(" + ")}.`,
-        `Lowest 30-day option: ${cheapest.label} at ₹${cheapest.totalMonthlyCost.toLocaleString("en-IN")}/mo (₹${finOps.unitEconomics.costPer1000RequestsInr}/1K reqs).`,
-        `Elasticity simulation: ${elasticity.totalSlaBreachHours} SLA breach hour(s), ${elasticity.overProvisioningWastePercent}% fixed-peak waste avoided.`,
+        `Recommended Architecture: ${recommendation.serviceModel} on ${recommendation.deploymentModel} Cloud via rules ${decisionDna.triggeredRules.map((r) => r.id).join(" + ")}.`,
+        `Lowest-Cost Feasible Option: ${lowestFeasible.label} at ₹${lowestFeasible.totalMonthlyCost.toLocaleString("en-IN")}/mo (₹${finOps.unitEconomics.costPer1000RequestsInr}/1K reqs).`,
+        ...(!feasibility.sameOption
+          ? [feasibility.whyRecommendedOverCheapest]
+          : []),
+        `Elasticity simulation: ${elasticity.totalSlaBreachHours} simulated capacity-related SLA breach hour(s), ${elasticity.overProvisioningWastePercent}% fixed-peak waste avoided.`,
         `Security posture: ${security.counts.pass} PASS, ${security.counts.needsAttention} NEEDS ATTENTION, ${security.counts.unknown} UNKNOWN.`,
       ],
       primaryEngineeringRisk,
@@ -201,19 +210,19 @@ export function buildEngineeringVerdict(
     },
 
     financialVerdict: {
-      monthlyTotalCostInr: cheapest.totalMonthlyCost,
-      cheapestOption: cheapest,
+      monthlyTotalCostInr: lowestFeasible.totalMonthlyCost,
+      cheapestOption: lowestFeasible,
       costPer1000RequestsInr: finOps.unitEconomics.costPer1000RequestsInr,
-      cheapestFeasiblePlan: cheapest.label,
+      cheapestFeasiblePlan: lowestFeasible.label,
       savingsVsFixedPeakInr: Math.max(0, elasticity.moneySavedPerMonth),
       mixedPlanSummary: `${mixedPlan.reservedBaseCount} Reserved base (${workload.iaasSize}) + On-Demand bursts = ₹${mixedPlan.totalMonthlyCost.toLocaleString("en-IN")}/mo (saves ₹${mixedPlan.savingsVsPureOnDemand.toLocaleString("en-IN")}/mo vs pure On-Demand).`,
       largestCostDriver: `${largestDriver.driver} (₹${largestDriver.monthlyCostInr.toLocaleString("en-IN")}/mo · ${largestDriver.sharePercent}%)`,
       breakEvenSummary:
         breakEven.breakEvenMonth !== null
-          ? `On-Premise breaks even with ${breakEven.cloudOptionLabel} at Month ${breakEven.breakEvenMonth} (48-month horizon).`
-          : `Cloud (${breakEven.cloudOptionLabel}) remains cheaper than On-Premise across all ${breakEven.horizonMonths} months.`,
+          ? `On-Premise breaks even with ${breakEven.cloudOptionLabel} at Month ${breakEven.breakEvenMonth} (48-month horizon, cash expenditure basis).`
+          : `Cloud (${breakEven.cloudOptionLabel}) remains cheaper than On-Premise across all ${breakEven.horizonMonths} months (cash expenditure basis).`,
       estimateDisclaimer:
-        "All costs are simulated from the ABES Cloud fictional rate card; they represent modelled estimates rather than actual cloud vendor invoices.",
+        `All costs are simulated from the ABES Cloud fictional rate card; ${feasibility.sameOption ? "recommended model aligns directly with the lowest-cost feasible option." : `${feasibility.recommendedArchitectureLabel} (${feasibility.recommendedModelBenchmarkOption.label}) differs by ${feasibility.diffInr >= 0 ? "+" : ""}₹${feasibility.diffInr.toLocaleString("en-IN")}/mo (${feasibility.diffPercent >= 0 ? "+" : ""}${feasibility.diffPercent}%) from ${lowestFeasible.label}.`}`,
     },
 
     securityVerdict: {
@@ -272,7 +281,8 @@ export function buildEngineeringVerdict(
     },
 
     assumptionsAndLimitations: [
-      "System parameters are fixed by src/config/cloudwise.ts (70% target utilisation, min 1 instance, 1-hour scale-up delay, 720-hour 30-day month).",
+      "System parameters are fixed by src/config/cloudwise.ts (70% target CPU utilisation per instance, min 1 instance, 1-hour scale-up delay, 720-hour 30-day month).",
+      SLA_BREACH_DISCLAIMER,
       "Monthly request volume extrapolates the 24-hour curve across 30 days (sum(RPS) × 3,600 × 30).",
       "Security Sentinel assesses declared architecture controls; unverified controls stay UNKNOWN rather than PASS.",
       "Blast Lab and Campus Pulse profiles are mathematical & synthetic models — not real load tests or telemetry.",
