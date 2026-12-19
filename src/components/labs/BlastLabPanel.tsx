@@ -399,7 +399,7 @@ export function BlastLabPanel({
 
       {/* Interactive Timeline + Chart + Hour Inspector */}
       <div className="grid gap-6 lg:grid-cols-12">
-        <div className="cw-card rounded-2xl p-6 lg:col-span-8">
+        <div className="cw-card min-w-0 rounded-2xl p-4 sm:p-6 lg:col-span-8">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="flex items-center gap-2 font-serif text-2xl text-[#202332]">
@@ -581,7 +581,7 @@ export function BlastLabPanel({
           </div>
 
           {/* Clickable 24-Hour Strip */}
-          <div className="mt-3 grid grid-cols-6 gap-1 sm:grid-cols-12">
+          <div className="mt-3 grid grid-cols-4 gap-1.5 sm:grid-cols-8 md:grid-cols-12">
             {result.hourly.map((row) => (
               <button
                 key={row.hour}
@@ -606,9 +606,9 @@ export function BlastLabPanel({
         </div>
 
         {/* Selected Hour Inspection Panel + Bottleneck Explanation */}
-        <div className="space-y-4 lg:col-span-4">
-          <div className="cw-card rounded-2xl p-5">
-            <div className="flex items-center justify-between border-b border-[#E7E4DE] pb-3">
+        <div className="min-w-0 space-y-4 lg:col-span-4">
+          <div className="cw-card min-w-0 rounded-2xl p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E7E4DE] pb-3">
               <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#747783]">
                 HOUR INSPECTOR · {String(activeHourPoint.hour).padStart(2, "0")}
                 :00
@@ -691,7 +691,7 @@ export function BlastLabPanel({
       </div>
 
       {/* 4-Strategy Comparison Table */}
-      <div className="cw-card overflow-hidden rounded-2xl">
+      <div className="cw-card min-w-0 overflow-hidden rounded-2xl">
         <div className="border-b border-[#E7E4DE] px-6 py-4">
           <h3 className="font-serif text-2xl text-[#202332]">
             Provisioning Strategy Comparison

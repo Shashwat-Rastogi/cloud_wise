@@ -188,21 +188,21 @@ export function SiteHeader() {
           : "border-b border-[#E7E4DE]/70 bg-[#F6F3ED]/85"
       }`}
     >
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-3 sm:px-6 lg:flex-nowrap lg:px-8">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-3 gap-y-1.5 px-4 py-2 sm:px-6 sm:py-3 lg:flex-nowrap lg:px-8">
         {/* Brand Identity */}
         <Link
           href="/"
-          className="group flex shrink-0 items-center gap-3 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A39BC8]"
+          className="order-1 group flex shrink-0 items-center gap-2.5 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A39BC8] sm:gap-3"
         >
           <CloudWiseMark
             tone="dark"
-            className="h-9 w-9 shrink-0 transition-transform duration-300 group-hover:-translate-y-0.5"
+            className="h-8 w-8 shrink-0 transition-transform duration-300 group-hover:-translate-y-0.5 sm:h-9 sm:w-9"
           />
           <span className="flex flex-col whitespace-nowrap">
-            <span className="font-serif text-[21px] leading-none tracking-tight text-[#202332]">
+            <span className="font-serif text-[19px] leading-none tracking-tight text-[#202332] sm:text-[21px]">
               {STUDENT_META.appName}
             </span>
-            <span className="mt-1 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-[#747783]">
+            <span className="mt-1 hidden font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-[#747783] sm:block">
               ABES Cloud · Intelligence
             </span>
           </span>
@@ -212,7 +212,7 @@ export function SiteHeader() {
         <nav
           ref={navRef}
           aria-label="Primary Navigation"
-          className="flex flex-wrap items-center gap-0.5 sm:gap-1"
+          className="order-3 flex w-full flex-wrap items-center gap-x-1 gap-y-0.5 border-t border-[#E7E4DE]/60 pt-1.5 lg:order-2 lg:w-auto lg:border-t-0 lg:pt-0 sm:gap-1"
         >
           {NAV_GROUPS.map((group) => {
             const active = isGroupActive(group.id);
@@ -224,7 +224,7 @@ export function SiteHeader() {
                     href={group.href}
                     data-active={active ? "true" : "false"}
                     onClick={() => setOpenNavGroup(null)}
-                    className={`cw-nav-link whitespace-nowrap rounded-md px-2.5 py-2 text-[13px] font-semibold tracking-[0.01em] transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A39BC8] ${
+                    className={`cw-nav-link whitespace-nowrap rounded-md px-1.5 py-1 text-[12px] font-semibold tracking-[0.01em] transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A39BC8] sm:px-2.5 sm:py-2 sm:text-[13px] ${
                       active
                         ? "text-[#202332]"
                         : "text-[#747783] hover:text-[#202332]"
@@ -281,13 +281,13 @@ export function SiteHeader() {
         </nav>
 
         {/* Refined User Profile & Dropdown */}
-        <div ref={menuRef} className="relative">
+        <div ref={menuRef} className="order-2 relative lg:order-3">
           <button
             type="button"
             onClick={() => setMenuOpen((prev) => !prev)}
             aria-expanded={menuOpen}
             aria-haspopup="menu"
-            className="group inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-[#E7E4DE] bg-[#FBF9F5] px-3.5 py-1.5 text-xs font-medium text-[#202332] transition-all duration-200 hover:border-[#A39BC8] hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A39BC8]"
+            className="group inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#E7E4DE] bg-[#FBF9F5] px-2.5 py-1 text-[11.5px] font-medium text-[#202332] transition-all duration-200 hover:border-[#A39BC8] hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A39BC8] sm:gap-2 sm:px-3.5 sm:py-1.5 sm:text-xs"
           >
             <span
               className="h-2 w-2 rounded-full bg-[#91A697] ring-2 ring-[#91A697]/25"

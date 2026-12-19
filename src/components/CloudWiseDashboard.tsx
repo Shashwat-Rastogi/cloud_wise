@@ -1311,7 +1311,7 @@ export default function CloudWiseDashboard({
       <Reveal delayMs={100}>
         <div className="grid gap-6 lg:grid-cols-3">
           {/* Elasticity Simulator */}
-          <section className="cw-card rounded-2xl p-6 lg:col-span-2">
+          <section className="cw-card min-w-0 rounded-2xl p-4 sm:p-6 lg:col-span-2">
             <div className="mb-4 flex flex-wrap items-start justify-between gap-2 border-b border-[#E7E4DE] pb-4">
               <div>
                 <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#747783]">
@@ -1616,7 +1616,7 @@ export default function CloudWiseDashboard({
           </section>
 
           {/* Mixed Plan Optimizer Card */}
-          <section className="cw-card flex flex-col justify-between rounded-2xl p-6">
+          <section className="cw-card min-w-0 flex flex-col justify-between rounded-2xl p-4 sm:p-6">
             <div>
               <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#747783]">
                 04 / HYBRID COMMITMENT
