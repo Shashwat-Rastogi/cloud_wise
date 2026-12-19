@@ -1,5 +1,9 @@
 import type { IaasSizeKey } from "@/config/cloudwise";
-import type { AnalysingOptionKey, WorkloadInput } from "@/lib/types";
+import type {
+  AnalysingOptionKey,
+  OnPremSizingMode,
+  WorkloadInput,
+} from "@/lib/types";
 
 export const WORKLOAD_LIMITS = {
   maxUsers: 10_000_000,
@@ -19,6 +23,12 @@ export const VALID_ANALYSING_OPTIONS: readonly AnalysingOptionKey[] = [
   "iaas-medium",
   "iaas-large",
   "paas",
+] as const;
+
+export const VALID_ON_PREM_SIZING_MODES: readonly OnPremSizingMode[] = [
+  "match-selected",
+  "match-peak",
+  "custom",
 ] as const;
 
 export type ValidationResult =
@@ -136,6 +146,28 @@ export function validateWorkloadInput(raw: unknown): ValidationResult {
     );
   }
 
+  if (
+    raw.onPremSizingMode !== undefined &&
+    (typeof raw.onPremSizingMode !== "string" ||
+      !VALID_ON_PREM_SIZING_MODES.includes(raw.onPremSizingMode as OnPremSizingMode))
+  ) {
+    details.push(
+      'onPremSizingMode must be one of "match-selected", "match-peak", or "custom".'
+    );
+  }
+
+  if (
+    raw.onPremCustomServers !== undefined &&
+    (typeof raw.onPremCustomServers !== "number" ||
+      !Number.isFinite(raw.onPremCustomServers) ||
+      raw.onPremCustomServers < 1 ||
+      raw.onPremCustomServers > 1000)
+  ) {
+    details.push(
+      "onPremCustomServers must be a finite number between 1 and 1000."
+    );
+  }
+
   let trimmedName: string | undefined;
   if (raw.name !== undefined) {
     if (typeof raw.name !== "string") {
@@ -171,6 +203,12 @@ export function validateWorkloadInput(raw: unknown): ValidationResult {
       : {}),
     ...(raw.analysingOption !== undefined
       ? { analysingOption: raw.analysingOption as AnalysingOptionKey }
+      : {}),
+    ...(raw.onPremSizingMode !== undefined
+      ? { onPremSizingMode: raw.onPremSizingMode as OnPremSizingMode }
+      : {}),
+    ...(raw.onPremCustomServers !== undefined
+      ? { onPremCustomServers: Math.round(raw.onPremCustomServers as number) }
       : {}),
     ...(trimmedName !== undefined ? { name: trimmedName } : {}),
   };

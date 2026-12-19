@@ -6,6 +6,8 @@ export type AnalysingOptionKey =
   | "iaas-large"
   | "paas";
 
+export type OnPremSizingMode = "match-selected" | "match-peak" | "custom";
+
 export interface WorkloadInput {
   name?: string;
   users: number;
@@ -17,6 +19,8 @@ export interface WorkloadInput {
   iaasSize?: IaasSizeKey; // defaults to "medium"
   proactiveBuffer?: boolean; // optional +1 standby instance for SLA safety
   analysingOption?: AnalysingOptionKey;
+  onPremSizingMode?: OnPremSizingMode;
+  onPremCustomServers?: number;
 }
 
 export type ServiceModel = "IaaS" | "PaaS" | "SaaS";
@@ -93,6 +97,14 @@ export interface MixedPlanResult {
   savingsVsPureReserved: number;
 }
 
+export interface BreakEvenSensitivityPoint {
+  label: string;
+  multiplier: number;
+  peakRps: number;
+  serversUsed: number;
+  breakEvenMonth: number | null;
+}
+
 export interface EstimateResponse {
   workload: Required<WorkloadInput>;
   analysingOption?: AnalysingOptionKey;
@@ -104,6 +116,10 @@ export interface EstimateResponse {
     breakEvenMonth: number | null; // null if cloud stays cheaper within 48 months
     horizonMonths: number;
     cloudOptionLabel: string;
+    serversUsed?: number;
+    sizingMode?: OnPremSizingMode;
+    sizingAssumptionText?: string;
+    sensitivity?: BreakEvenSensitivityPoint[];
     series: BreakEvenPoint[];
   };
   mixedPlan: MixedPlanResult;

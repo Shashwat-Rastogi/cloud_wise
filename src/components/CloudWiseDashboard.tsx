@@ -42,6 +42,7 @@ import { exportScenarioPdf } from "@/lib/pdf-export";
 import type {
   AnalysingOptionKey,
   EstimateResponse,
+  OnPremSizingMode,
   WorkloadInput,
 } from "@/lib/types";
 import { AnimatedNumber, Reveal } from "@/components/MotionPrimitives";
@@ -162,19 +163,40 @@ export default function CloudWiseDashboard({
     [activeAnalysingOption]
   );
 
+  const activeOnPremMode: OnPremSizingMode =
+    workload.onPremSizingMode ?? "match-selected";
+  const activeOnPremCustom = workload.onPremCustomServers ?? 1;
+
   const estimate = useMemo<EstimateResponse>(() => {
     if (
       !hasEdited &&
       initialEstimate &&
-      initialEstimate.analysingOption === activeAnalysingOption
+      initialEstimate.analysingOption === activeAnalysingOption &&
+      initialEstimate.breakEven.sizingMode === activeOnPremMode
     ) {
       return initialEstimate;
     }
     return runEstimate(
-      { ...workload, analysingOption: activeAnalysingOption },
-      { analysingOption: activeAnalysingOption }
+      {
+        ...workload,
+        analysingOption: activeAnalysingOption,
+        onPremSizingMode: activeOnPremMode,
+        onPremCustomServers: activeOnPremCustom,
+      },
+      {
+        analysingOption: activeAnalysingOption,
+        onPremSizingMode: activeOnPremMode,
+        onPremCustomServers: activeOnPremCustom,
+      }
     );
-  }, [hasEdited, initialEstimate, workload, activeAnalysingOption]);
+  }, [
+    hasEdited,
+    initialEstimate,
+    workload,
+    activeAnalysingOption,
+    activeOnPremMode,
+    activeOnPremCustom,
+  ]);
 
   const handleSelectAnalysingOption = (nextOpt: AnalysingOptionKey) => {
     setHasManualAnalysing(true);
@@ -367,7 +389,12 @@ export default function CloudWiseDashboard({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: workload.name,
-          workload: { ...workload, analysingOption: activeAnalysingOption },
+          workload: {
+            ...workload,
+            analysingOption: activeAnalysingOption,
+            onPremSizingMode: activeOnPremMode,
+            onPremCustomServers: activeOnPremCustom,
+          },
         }),
       });
       const data = (await res.json()) as {
@@ -1879,17 +1906,83 @@ export default function CloudWiseDashboard({
               </div>
             </div>
 
-            <div
-              className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 font-mono text-xs font-semibold ${
-                estimate.breakEven.breakEvenMonth !== null
-                  ? "border-[#B97A58]/50 bg-[#B97A58]/14 text-[#8E5132]"
-                  : "border-[#91A697]/60 bg-[#91A697]/16 text-[#2F4A36]"
-              }`}
-            >
-              <Server className="h-4 w-4" />
-              {estimate.breakEven.breakEvenMonth !== null
-                ? `Break-Even at Month ${estimate.breakEven.breakEvenMonth}`
-                : `Cloud stays cheaper for all ${estimate.breakEven.horizonMonths} months`}
+            <div className="flex flex-wrap items-center gap-2">
+              <div
+                className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 font-mono text-xs font-semibold ${
+                  estimate.breakEven.breakEvenMonth !== null
+                    ? "border-[#B97A58]/50 bg-[#B97A58]/14 text-[#8E5132]"
+                    : "border-[#91A697]/60 bg-[#91A697]/16 text-[#2F4A36]"
+                }`}
+              >
+                <Server className="h-4 w-4" />
+                {estimate.breakEven.breakEvenMonth !== null
+                  ? `Break-Even at Month ${estimate.breakEven.breakEvenMonth}`
+                  : `Cloud stays cheaper for all ${estimate.breakEven.horizonMonths} months (${estimate.breakEven.serversUsed ?? 1} on-prem server${(estimate.breakEven.serversUsed ?? 1) === 1 ? "" : "s"})`}
+              </div>
+            </div>
+          </div>
+
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E7E4DE] bg-[#F6F3ED] px-4 py-3 text-xs">
+            <div className="space-y-0.5">
+              <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#747783]">
+                On-Premise Baseline Assumption
+              </p>
+              <p className="font-medium text-[#202332]">
+                {estimate.breakEven.sizingAssumptionText}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-mono text-[10px] uppercase tracking-wider text-[#747783]">
+                On-prem sizing:
+              </span>
+              {(
+                [
+                  { id: "match-selected", label: "Match selected option" },
+                  { id: "match-peak", label: "Match peak demand" },
+                  { id: "custom", label: "Custom server count" },
+                ] as const
+              ).map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() =>
+                    updateWorkload((prev) => ({
+                      ...prev,
+                      onPremSizingMode: m.id,
+                    }))
+                  }
+                  aria-pressed={activeOnPremMode === m.id}
+                  className={`rounded-full border px-3 py-1 font-mono text-[10.5px] font-medium transition-colors ${
+                    activeOnPremMode === m.id
+                      ? "border-[#202332] bg-[#202332] text-[#F6F3ED]"
+                      : "border-[#E7E4DE] bg-[#FBF9F5] text-[#202332] hover:border-[#A39BC8]"
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
+              {activeOnPremMode === "custom" && (
+                <label className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[#202332]">
+                  <span>Servers:</span>
+                  <input
+                    type="number"
+                    min={1}
+                    max={1000}
+                    value={activeOnPremCustom}
+                    onChange={(e) =>
+                      updateWorkload((prev) => ({
+                        ...prev,
+                        onPremCustomServers: clampNumber(
+                          Number(e.target.value),
+                          1,
+                          1000
+                        ),
+                      }))
+                    }
+                    className="w-16 rounded-lg border border-[#E7E4DE] bg-white px-2 py-1 text-center font-mono text-xs tabular-nums"
+                  />
+                </label>
+              )}
             </div>
           </div>
 
@@ -2103,6 +2196,41 @@ export default function CloudWiseDashboard({
               );
             })}
           </div>
+
+          {estimate.breakEven.sensitivity && (
+            <div className="mt-4 rounded-xl border border-[#E7E4DE] bg-[#F6F3ED]/75 p-3.5">
+              <p className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#747783]">
+                Break-Even Traffic Sensitivity (Selected Baseline &amp; Sizing)
+              </p>
+              <div className="grid gap-2.5 sm:grid-cols-3">
+                {estimate.breakEven.sensitivity.map((s) => (
+                  <div
+                    key={s.multiplier}
+                    className="flex items-center justify-between rounded-lg border border-[#E7E4DE] bg-[#FBF9F5] px-3 py-2 text-xs"
+                  >
+                    <div>
+                      <p className="font-semibold text-[#202332]">{s.label}</p>
+                      <p className="font-mono text-[10px] text-[#747783]">
+                        {s.peakRps} req/s peak · {s.serversUsed} on-prem{" "}
+                        {s.serversUsed === 1 ? "server" : "servers"}
+                      </p>
+                    </div>
+                    <span
+                      className={`font-mono text-[11px] font-semibold ${
+                        s.breakEvenMonth !== null
+                          ? "text-[#8E5132]"
+                          : "text-[#2F4A36]"
+                      }`}
+                    >
+                      {s.breakEvenMonth !== null
+                        ? `Month ${s.breakEvenMonth}`
+                        : "Cloud cheaper (48 mo)"}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </section>
       </Reveal>
 

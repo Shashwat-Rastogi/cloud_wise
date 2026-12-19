@@ -325,6 +325,9 @@ export function exportScenarioPdf(
       : [
           `Mixed Plan Savings: ${formatInr(mixedPlan.savingsVsPureOnDemand)} vs Pure On-Demand | ${formatInr(mixedPlan.savingsVsPureReserved)} vs Pure Reserved`,
         ]),
+    ...(breakEven.sizingAssumptionText
+      ? [`On-Premise Sizing: ${breakEven.sizingAssumptionText}`]
+      : []),
     `Break-Even Analysis (${breakEven.horizonMonths}-Month Horizon): ${breakEvenText}`,
     lastPoint
       ? `48-Month Cumulative TCO: Cloud ${formatInr(lastPoint.cloudCumulative)} vs On-Premise ${formatInr(lastPoint.onPremiseCumulative)}`

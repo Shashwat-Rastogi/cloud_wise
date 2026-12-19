@@ -6,12 +6,14 @@ import {
 import type {
   AnalysingOptionKey,
   BreakEvenPoint,
+  BreakEvenSensitivityPoint,
   CostOptionBreakdown,
   DecisionRuleMatch,
   ElasticitySummary,
   EstimateResponse,
   HourlySimulationRow,
   MixedPlanResult,
+  OnPremSizingMode,
   RecommendationResult,
   WorkloadInput,
 } from "@/lib/types";
@@ -37,6 +39,8 @@ export function normalizeWorkload(input: WorkloadInput): Required<WorkloadInput>
     iaasSize: input.iaasSize ?? "medium",
     proactiveBuffer: Boolean(input.proactiveBuffer),
     analysingOption: input.analysingOption ?? (`iaas-${input.iaasSize ?? "medium"}` as AnalysingOptionKey),
+    onPremSizingMode: input.onPremSizingMode ?? "match-selected",
+    onPremCustomServers: Math.max(1, Math.min(1000, Math.round(Number(input.onPremCustomServers) || 1))),
   };
 }
 
@@ -535,35 +539,73 @@ export function findOptimalMixedPlan(
   return result;
 }
 
-export function calculateBreakEven(
+export function getOnPremEffectiveCapacity(): number {
+  return (
+    Math.round(
+      ABES_RATE_CARD.iaas.large.capacityRps * SYSTEM_PARAMS.targetUtilisation * 1e6
+    ) / 1e6
+  );
+}
+
+export interface OnPremSizingParams {
+  mode: OnPremSizingMode;
+  peakRps: number;
+  selectedCloudPeakInstances: number;
+  selectedEffectiveCapacityRps: number;
+  proactiveBuffer: boolean;
+  customServers?: number;
+}
+
+export function computeOnPremServerCount(params: OnPremSizingParams): number {
+  const onPremEffectiveCap = getOnPremEffectiveCapacity();
+  if (params.mode === "custom") {
+    return Math.max(1, Math.min(1000, Math.round(params.customServers ?? 1)));
+  }
+  if (params.mode === "match-peak") {
+    return Math.max(
+      SYSTEM_PARAMS.minimumInstances,
+      Math.ceil(params.peakRps / onPremEffectiveCap)
+    );
+  }
+  const matchedCap =
+    params.selectedCloudPeakInstances * params.selectedEffectiveCapacityRps;
+  const baseServers = Math.ceil(matchedCap / onPremEffectiveCap);
+  return Math.max(
+    SYSTEM_PARAMS.minimumInstances,
+    baseServers + (params.proactiveBuffer ? 1 : 0)
+  );
+}
+
+function getSelectedCloudMonthlyCost(
   workload: Required<WorkloadInput>,
   costs: CostOptionBreakdown[],
-  horizonMonths = 48,
   targetAnalysingOption?: AnalysingOptionKey
-) {
+): CostOptionBreakdown {
   const cloudCandidates = costs.filter((c) => c.category !== "On-Premise");
   const targetCostId = targetAnalysingOption
     ? targetAnalysingOption === "paas"
       ? "paas"
       : `iaas-ondemand-${getAnalysingOptionSpec(targetAnalysingOption).iaasSize}`
     : null;
-  const targetCloud =
-    (targetCostId ? cloudCandidates.find((c) => c.id === targetCostId) : null) ??
-    cloudCandidates.reduce((min, cur) =>
-      cur.totalMonthlyCost < min.totalMonthlyCost ? cur : min
-    );
-
-  const peakRps = Math.max(...workload.hourlyRps, 0);
-  const serversNeeded = calculateInstancesNeeded(
-    peakRps,
-    ABES_RATE_CARD.onPremise.capacityRps
+  if (targetCostId) {
+    const found = cloudCandidates.find((c) => c.id === targetCostId);
+    if (found) return found;
+  }
+  return cloudCandidates.reduce((min, cur) =>
+    cur.totalMonthlyCost < min.totalMonthlyCost ? cur : min
   );
+}
 
+function findBreakEvenMonthForRates(
+  cloudMonthlyCost: number,
+  serversNeeded: number,
+  horizonMonths: number
+): { breakEvenMonth: number | null; series: BreakEvenPoint[] } {
   const series: BreakEvenPoint[] = [];
   let breakEvenMonth: number | null = null;
 
   for (let month = 1; month <= horizonMonths; month++) {
-    const cloudCumulative = round2(month * targetCloud.totalMonthlyCost);
+    const cloudCumulative = round2(month * cloudMonthlyCost);
     const onPremiseCumulative = round2(
       serversNeeded *
         (ABES_RATE_CARD.onPremise.oneTimeCost +
@@ -575,16 +617,115 @@ export function calculateBreakEven(
     series.push({ month, cloudCumulative, onPremiseCumulative });
   }
 
+  return { breakEvenMonth, series };
+}
+
+export function calculateBreakEven(
+  workload: Required<WorkloadInput>,
+  costs: CostOptionBreakdown[],
+  horizonMonths = 48,
+  targetAnalysingOption?: AnalysingOptionKey,
+  sizingConfig?: {
+    mode?: OnPremSizingMode;
+    customServers?: number;
+    selectedElasticity?: ElasticitySummary;
+  }
+) {
+  const targetCloud = getSelectedCloudMonthlyCost(
+    workload,
+    costs,
+    targetAnalysingOption
+  );
+  const peakRps = Math.max(...workload.hourlyRps, 0);
+  const activeOption = targetAnalysingOption ?? (`iaas-${workload.iaasSize}` as AnalysingOptionKey);
+  const optionSpec = getAnalysingOptionSpec(activeOption);
+  const activeElasticity =
+    sizingConfig?.selectedElasticity ?? simulateElasticity(workload, activeOption);
+  const mode: OnPremSizingMode = sizingConfig?.mode ?? "match-peak";
+
+  const serversNeeded = computeOnPremServerCount({
+    mode,
+    peakRps,
+    selectedCloudPeakInstances: activeElasticity.fixedPeakInstances,
+    selectedEffectiveCapacityRps: optionSpec.effectiveCapacityRps,
+    proactiveBuffer: workload.proactiveBuffer,
+    customServers: sizingConfig?.customServers ?? workload.onPremCustomServers,
+  });
+
+  const { breakEvenMonth, series } = findBreakEvenMonthForRates(
+    targetCloud.totalMonthlyCost,
+    serversNeeded,
+    horizonMonths
+  );
+
+  const onPremEffCap = getOnPremEffectiveCapacity();
+  const serverWord = serversNeeded === 1 ? "server" : "servers";
+  const sizingAssumptionText =
+    mode === "custom"
+      ? `Custom on-prem server count: ${serversNeeded} ${serverWord} (${serversNeeded * onPremEffCap} req/s @ 70%)`
+      : mode === "match-peak"
+        ? `On-prem matched to ${peakRps} req/s peak demand: ${serversNeeded} ${serverWord}`
+        : `On-prem sized for ${peakRps} req/s peak (${activeElasticity.fixedPeakInstances} × ${optionSpec.effectiveCapacityRps} req/s cloud capacity${workload.proactiveBuffer ? " + 1 spare" : ""}): ${serversNeeded} ${serverWord}`;
+
+  const sensitivity: BreakEvenSensitivityPoint[] = [1, 2, 4].map(
+    (multiplier) => {
+      const scaledHourly = workload.hourlyRps.map((r) => Math.round(r * multiplier));
+      const scaledWorkload: Required<WorkloadInput> = {
+        ...workload,
+        hourlyRps: scaledHourly,
+      };
+      const scaledPeak = Math.max(...scaledHourly, 0);
+      const scaledCosts = calculateMonthlyCosts(scaledWorkload);
+      const scaledCloud = getSelectedCloudMonthlyCost(
+        scaledWorkload,
+        scaledCosts,
+        targetAnalysingOption
+      );
+      const scaledPeakInstances = Math.max(
+        ...scaledHourly.map((r) =>
+          calculateInstancesNeeded(r, optionSpec.capacityRps)
+        ),
+        SYSTEM_PARAMS.minimumInstances
+      );
+      const scaledServers = computeOnPremServerCount({
+        mode,
+        peakRps: scaledPeak,
+        selectedCloudPeakInstances: scaledPeakInstances,
+        selectedEffectiveCapacityRps: optionSpec.effectiveCapacityRps,
+        proactiveBuffer: workload.proactiveBuffer,
+        customServers: sizingConfig?.customServers ?? workload.onPremCustomServers,
+      });
+      const res = findBreakEvenMonthForRates(
+        scaledCloud.totalMonthlyCost,
+        scaledServers,
+        horizonMonths
+      );
+      return {
+        label: multiplier === 1 ? "Current traffic" : `Traffic ×${multiplier}`,
+        multiplier,
+        peakRps: scaledPeak,
+        serversUsed: scaledServers,
+        breakEvenMonth: res.breakEvenMonth,
+      };
+    }
+  );
+
   return {
     breakEvenMonth,
     horizonMonths,
     cloudOptionLabel: targetCloud.label,
+    serversUsed: serversNeeded,
+    sizingMode: mode,
+    sizingAssumptionText,
+    sensitivity,
     series,
   };
 }
 
 export interface EstimateRunOptions {
   analysingOption?: AnalysingOptionKey;
+  onPremSizingMode?: OnPremSizingMode;
+  onPremCustomServers?: number;
 }
 
 export function runEstimate(
@@ -592,6 +733,8 @@ export function runEstimate(
   options?: EstimateRunOptions
 ): EstimateResponse {
   const explicitOption = options?.analysingOption ?? rawInput.analysingOption;
+  const explicitMode = options?.onPremSizingMode ?? rawInput.onPremSizingMode;
+  const explicitCustom = options?.onPremCustomServers ?? rawInput.onPremCustomServers;
   const workload = normalizeWorkload(rawInput);
   const recommendation = evaluateRecommendation(workload);
   const costs = calculateMonthlyCosts(workload);
@@ -602,7 +745,11 @@ export function runEstimate(
     workload,
     explicitOption ?? workload.iaasSize
   );
-  const breakEven = calculateBreakEven(workload, costs, 48, explicitOption);
+  const breakEven = calculateBreakEven(workload, costs, 48, explicitOption, {
+    mode: explicitMode ?? "match-peak",
+    customServers: explicitCustom,
+    selectedElasticity: elasticity,
+  });
   const mixedPlan = findOptimalMixedPlan(
     workload,
     explicitOption ?? workload.iaasSize
