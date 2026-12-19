@@ -29,7 +29,7 @@ const ibmPlexMono = IBM_Plex_Mono({
 export const metadata: Metadata = {
   title: "CloudWise · ABES Cloud Workload & Cost Advisor",
   description:
-    "Cloud service model, deployment model, monthly cost, elasticity, mixed-plan, and break-even simulator for ABES Cloud (Problem 2).",
+    "Cloud service model, deployment model, monthly cost, elasticity, mixed-plan, and break-even simulator for ABES Cloud.",
 };
 
 export default function RootLayout({

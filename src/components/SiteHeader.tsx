@@ -203,7 +203,7 @@ export function SiteHeader() {
               {STUDENT_META.appName}
             </span>
             <span className="mt-1 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-[#747783]">
-              ABES Cloud · Problem 0{STUDENT_META.problem}
+              ABES Cloud · Intelligence
             </span>
           </span>
         </Link>

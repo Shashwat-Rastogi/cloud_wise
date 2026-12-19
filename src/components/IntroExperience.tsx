@@ -217,7 +217,7 @@ export function IntroExperience() {
               CloudWise
             </span>
             <span className="mt-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.2em] text-[#A39BC8]/90">
-              ABES CLOUD · PROBLEM 02
+              ABES CLOUD · ENGINEERING PLATFORM
             </span>
           </div>
         </div>
