@@ -1,0 +1,420 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1587 1122" width="1587" height="1122">
+  <defs>
+    <style>
+      .serif-title { font-family: "Instrument Serif", Georgia, serif; font-weight: 600; fill: #202332; }
+      .sans-bold { font-family: "Manrope", "Segoe UI", sans-serif; font-weight: 700; fill: #202332; }
+      .sans-semi { font-family: "Manrope", "Segoe UI", sans-serif; font-weight: 600; fill: #202332; }
+      .sans-reg { font-family: "Manrope", "Segoe UI", sans-serif; font-weight: 400; fill: #202332; }
+      .sans-muted { font-family: "Manrope", "Segoe UI", sans-serif; font-weight: 500; fill: #747783; }
+      .mono { font-family: "IBM Plex Mono", Consolas, monospace; font-weight: 500; fill: #202332; }
+      .mono-muted { font-family: "IBM Plex Mono", Consolas, monospace; font-weight: 500; fill: #747783; }
+      .mono-copper { font-family: "IBM Plex Mono", Consolas, monospace; font-weight: 600; fill: #B97A58; }
+      .mono-euc { font-family: "IBM Plex Mono", Consolas, monospace; font-weight: 600; fill: #3E5D48; }
+      .mono-lav { font-family: "IBM Plex Mono", Consolas, monospace; font-weight: 600; fill: #5E558A; }
+    </style>
+    <marker id="arrow-ink" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#202332" />
+    </marker>
+    <marker id="arrow-copper" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#B97A58" />
+    </marker>
+    <marker id="arrow-euc" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#4A6B55" />
+    </marker>
+    <marker id="arrow-lav" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#5E558A" />
+    </marker>
+  </defs>
+
+  <!-- Canvas Background: Warm Porcelain #F6F3ED -->
+  <rect x="0" y="0" width="1587" height="1122" fill="#F6F3ED" />
+
+  <!-- Outer Architectural Frame -->
+  <rect x="20" y="20" width="1547" height="1082" fill="none" stroke="#E1DED7" stroke-width="1.5" />
+
+  <!-- ==================== TOP HEADER ==================== -->
+  <g id="page-header">
+    <!-- Minimal Architectural CloudWise Brand Mark -->
+    <rect x="40" y="38" width="42" height="42" rx="4" fill="#202332" />
+    <path d="M49 65H72C74.5 65 76.5 63.2 76.5 60.8C76.5 58.6 74.9 56.8 72.7 56.5C71.9 52.3 68.3 49.2 64 49.2C59.4 49.2 55.7 52.5 55.1 57C52.4 57.4 50.6 59.4 50.6 61.8C50.6 63.6 51.8 65 49 65Z" fill="none" stroke="#F6F3ED" stroke-width="1.6" />
+    <circle cx="64" cy="55" r="2.3" fill="#B97A58" />
+    <circle cx="57" cy="60" r="1.8" fill="#A39BC8" />
+    <circle cx="70" cy="60" r="1.8" fill="#91A697" />
+
+    <text x="96" y="64" class="serif-title" font-size="38">CloudWise — System Architecture</text>
+    <text x="96" y="86" class="mono-muted" font-size="11.5">ABES Cloud Hackathon 2026 | Problem 02 | Cloud Engineering &amp; Cost Advisor</text>
+
+    <!-- Right Header Metadata -->
+    <text x="1546" y="54" text-anchor="end" class="sans-semi" font-size="13">Shashwat Rastogi · Roll No: 2500320101060</text>
+    <text x="1546" y="72" text-anchor="end" class="mono-muted" font-size="11">Live: cloud-wise-phi.vercel.app  |  Repo: Shashwat-Rastogi/cloud_wise</text>
+    <text x="1546" y="88" text-anchor="end" class="mono-copper" font-size="11">A3 Landscape · Production Verified · Revision v2.0 (2026-12-19)</text>
+
+    <line x1="40" y1="102" x2="1547" y2="102" stroke="#E1DED7" stroke-width="1.5" />
+  </g>
+
+  <!-- ==================== DOMAIN 1: ACTUAL INFRASTRUCTURE ==================== -->
+  <rect x="40" y="116" width="1507" height="638" fill="#FBF9F5" stroke="#202332" stroke-width="1.3" />
+  <rect x="40" y="116" width="468" height="24" fill="#202332" />
+  <text x="52" y="132" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="#F6F3ED">DOMAIN 1: ACTUAL CLOUDWISE APPLICATION INFRASTRUCTURE (PUBLIC CLOUD)</text>
+
+  <!-- ========== LAYER A: END USERS & CLIENT ========== -->
+  <g id="layer-a-client">
+    <rect x="58" y="156" width="224" height="432" fill="#F6F3ED" stroke="#A39BC8" stroke-width="1.4" />
+    <rect x="58" y="156" width="224" height="24" fill="#A39BC8" fill-opacity="0.22" />
+    <text x="70" y="172" class="mono-lav" font-size="10.5">LAYER A · CLIENT BOUNDARY</text>
+
+    <text x="70" y="200" class="sans-bold" font-size="15">End Users &amp; Client</text>
+    <text x="70" y="217" class="sans-muted" font-size="11">Students, Startups &amp; Evaluators</text>
+    <line x1="70" y1="227" x2="270" y2="227" stroke="#E1DED7" stroke-width="1" />
+
+    <text x="70" y="246" class="sans-semi" font-size="12">Access Channels</text>
+    <text x="70" y="264" class="sans-reg" font-size="11">• Desktop Web Browser</text>
+    <text x="70" y="281" class="sans-reg" font-size="11">• Mobile Responsive Browser</text>
+    <text x="70" y="298" class="mono" font-size="10.5">• TLS / HTTPS Public Ingress</text>
+
+    <line x1="70" y1="312" x2="270" y2="312" stroke="#E1DED7" stroke-width="1" />
+    <text x="70" y="331" class="sans-semi" font-size="12">Primary Interactions</text>
+    <text x="70" y="350" class="sans-reg" font-size="11">1. Configure workload inputs</text>
+    <text x="70" y="367" class="sans-reg" font-size="11">2. Paint 24-hour traffic curve</text>
+    <text x="70" y="384" class="sans-reg" font-size="11">3. Inspect model recommendations</text>
+    <text x="70" y="401" class="sans-reg" font-size="11">4. Compare 30-day &amp; 48-mo costs</text>
+    <text x="70" y="418" class="sans-reg" font-size="11">5. Run Blast Lab load scenarios</text>
+    <text x="70" y="435" class="sans-reg" font-size="11">6. Compare saved scenarios</text>
+    <text x="70" y="452" class="sans-reg" font-size="11">7. Export Engineering Verdict PDF</text>
+
+    <rect x="70" y="472" width="200" height="44" fill="#FBF9F5" stroke="#E1DED7" stroke-width="1" />
+    <text x="80" y="490" class="mono-muted" font-size="10.5">Auth Status: Open Public Access</text>
+    <text x="80" y="506" class="sans-muted" font-size="10.5">No login system implemented in v2.0</text>
+
+    <rect x="70" y="526" width="200" height="48" fill="#FBF9F5" stroke="#91A697" stroke-width="1" />
+    <text x="80" y="544" class="mono-euc" font-size="10.5">Browser-Side Live Sync</text>
+    <text x="80" y="560" class="sans-reg" font-size="10.5">Runs shared TS engine locally for</text>
+    <text x="80" y="572" class="sans-reg" font-size="10.5">instant zero-latency chart edits</text>
+  </g>
+
+  <!-- ========== LAYER G: CLIENT PDF GENERATION ========== -->
+  <g id="layer-g-pdf">
+    <rect x="58" y="606" width="224" height="132" fill="#F6F3ED" stroke="#91A697" stroke-width="1.4" />
+    <rect x="58" y="606" width="224" height="24" fill="#91A697" fill-opacity="0.22" />
+    <text x="70" y="622" class="mono-euc" font-size="10.5">LAYER G · CLIENT REPORT EXPORT</text>
+
+    <text x="70" y="648" class="sans-bold" font-size="14">jsPDF Generator</text>
+    <text x="70" y="665" class="mono" font-size="10.5">src/lib/pdf-export.ts · Browser Runtime</text>
+    <text x="70" y="683" class="sans-reg" font-size="11">• Scenario summary + 9-page Verdict PDF</text>
+    <text x="70" y="699" class="sans-reg" font-size="11">• Direct user browser download</text>
+    <text x="70" y="717" class="sans-semi" font-size="10.5" fill="#B97A58">No cloud object storage (S3/Blob) used.</text>
+    <text x="70" y="731" class="sans-muted" font-size="10.5">Generated reports are not stored remotely.</text>
+  </g>
+
+  <!-- ========== VERCEL PLATFORM BOUNDARY (LAYERS B & C) ========== -->
+  <rect x="326" y="156" width="844" height="582" fill="#F6F3ED" stroke="#A39BC8" stroke-width="1.6" />
+  <rect x="326" y="156" width="420" height="24" fill="#A39BC8" fill-opacity="0.24" />
+  <text x="338" y="172" class="mono-lav" font-size="10.5">VERCEL HOBBY HOSTING BOUNDARY · PUBLIC CLOUD (STATELESS PaaS)</text>
+
+  <!-- ========== LAYER B: FRONTEND APPLICATION ========== -->
+  <g id="layer-b-frontend">
+    <rect x="344" y="194" width="318" height="432" fill="#FBF9F5" stroke="#202332" stroke-width="1.2" />
+    <rect x="344" y="194" width="318" height="24" fill="#202332" fill-opacity="0.07" />
+    <text x="356" y="210" class="mono" font-size="10.5">LAYER B · FRONTEND APPLICATION (PaaS)</text>
+
+    <text x="356" y="236" class="sans-bold" font-size="15">Vercel — Next.js 15 Frontend</text>
+    <text x="356" y="253" class="mono-lav" font-size="9">React 19 · Tailwind CSS v4 · App Router · Edge CDN</text>
+    <text x="356" y="272" class="sans-muted" font-size="10.5">Managed application hosting &amp; deployment; runtime</text>
+    <text x="356" y="286" class="sans-muted" font-size="10.5">and OS infrastructure abstracted from developer.</text>
+
+    <line x1="356" y1="296" x2="650" y2="296" stroke="#E1DED7" stroke-width="1" />
+
+    <!-- Grouped UI Sections -->
+    <rect x="356" y="308" width="294" height="72" fill="#F6F3ED" stroke="#E1DED7" stroke-width="1" />
+    <text x="366" y="325" class="mono-copper" font-size="10.5">ADVISOR &amp; INTRO ( / , /scenario/[id] )</text>
+    <text x="366" y="342" class="sans-reg" font-size="11">• Intro Experience + Topology Overview</text>
+    <text x="366" y="358" class="sans-reg" font-size="11">• Workload Form, AI Autofill, 24-Hr Curve Painter</text>
+    <text x="366" y="374" class="sans-reg" font-size="11">• Cost Comparison &amp; Elasticity Simulator</text>
+
+    <rect x="356" y="388" width="294" height="62" fill="#F6F3ED" stroke="#E1DED7" stroke-width="1" />
+    <text x="366" y="405" class="mono-copper" font-size="10.5">ENGINEERING LAB ( /lab )</text>
+    <text x="366" y="422" class="sans-reg" font-size="11">• Blast Lab (100–800 Concurrent User Load)</text>
+    <text x="366" y="438" class="sans-reg" font-size="11">• Campus Pulse (7 Synthetic) &amp; What-If Explorer</text>
+
+    <rect x="356" y="458" width="294" height="72" fill="#F6F3ED" stroke="#E1DED7" stroke-width="1" />
+    <text x="366" y="475" class="mono-copper" font-size="10.5">INTELLIGENCE SUITE ( /intelligence )</text>
+    <text x="366" y="492" class="sans-reg" font-size="11">• Decision DNA + Counterfactual Diff</text>
+    <text x="366" y="508" class="sans-reg" font-size="11">• FinOps Unit Economics &amp; Security Sentinel</text>
+    <text x="366" y="524" class="sans-reg" font-size="11">• Dynamic Architecture Blueprint (SVG / PNG)</text>
+
+    <rect x="356" y="538" width="294" height="74" fill="#F6F3ED" stroke="#E1DED7" stroke-width="1" />
+    <text x="366" y="555" class="mono-copper" font-size="9">REPORTING ( /verdict , /compare , /how-we-decide )</text>
+    <text x="366" y="572" class="sans-reg" font-size="11">• CloudWise Engineering Verdict Report</text>
+    <text x="366" y="588" class="sans-reg" font-size="11">• Two-Scenario Side-by-Side Comparison</text>
+    <text x="366" y="604" class="sans-reg" font-size="11">• Transparent Rules &amp; Scale-Delay Trace</text>
+  </g>
+
+  <!-- ========== LAYER C: BACKEND & APPLICATION LOGIC ========== -->
+  <g id="layer-c-backend">
+    <rect x="708" y="194" width="444" height="432" fill="#202332" stroke="#202332" stroke-width="1.2" />
+    <rect x="708" y="194" width="444" height="24" fill="#B97A58" fill-opacity="0.28" />
+    <text x="720" y="210" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#F6F3ED">LAYER C · BACKEND &amp; SERVERLESS APIs (PaaS)</text>
+
+    <text x="720" y="236" font-family="Manrope, sans-serif" font-size="15" font-weight="700" fill="#F6F3ED">Vercel Serverless Functions (Next.js API Routes)</text>
+    <text x="720" y="253" font-family="Manrope, sans-serif" font-size="10.5" fill="#A39BC8">Managed serverless execution without provisioning or maintaining VMs.</text>
+    <line x1="720" y1="263" x2="1140" y2="263" stroke="#E1DED7" stroke-opacity="0.22" stroke-width="1" />
+
+    <!-- Verified REST Endpoints Box -->
+    <rect x="720" y="274" width="204" height="338" fill="#181A26" stroke="#A39BC8" stroke-opacity="0.45" stroke-width="1" />
+    <text x="730" y="292" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#91A697">VERIFIED REST ENDPOINTS</text>
+
+    <text x="730" y="314" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#F6F3ED">GET  /health</text>
+    <text x="730" y="330" font-family="Manrope, sans-serif" font-size="10" fill="#A39BC8">     roll_no, problem, commit SHA</text>
+
+    <text x="730" y="352" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#F6F3ED">POST /api/estimate</text>
+    <text x="730" y="370" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#F6F3ED">GET  /api/scenarios</text>
+    <text x="730" y="388" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#F6F3ED">POST /api/scenarios</text>
+    <text x="730" y="406" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#F6F3ED">GET  /api/scenarios/[id]</text>
+    <text x="730" y="424" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#F6F3ED">GET  /api/scenario/[id]/verdict</text>
+    <text x="730" y="444" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#F6F3ED">POST /api/simulate</text>
+    <text x="730" y="462" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#F6F3ED">POST /api/decision-trace</text>
+    <text x="730" y="480" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#F6F3ED">POST /api/security-assessment</text>
+    <text x="730" y="498" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#F6F3ED">POST /api/sensitivity-analysis</text>
+    <text x="730" y="518" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#B97A58">POST /api/ai-parse</text>
+    <text x="730" y="534" font-family="Manrope, sans-serif" font-size="10" fill="#E1DED7">     HF inference + rule fallback</text>
+
+    <rect x="730" y="548" width="184" height="58" fill="#202332" stroke="#91A697" stroke-opacity="0.5" stroke-width="1" />
+    <text x="738" y="563" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#91A697">Server-Only Env Secrets</text>
+    <text x="738" y="576" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#E1DED7">DATABASE_URL</text>
+    <text x="738" y="587" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#E1DED7">HUGGINGFACE_API_KEY</text>
+    <text x="738" y="600" font-family="Manrope, sans-serif" font-size="9" fill="#A39BC8">Never shipped in client bundles</text>
+
+    <!-- Core Engine Box -->
+    <rect x="934" y="274" width="206" height="338" fill="#181A26" stroke="#B97A58" stroke-opacity="0.55" stroke-width="1" />
+    <text x="944" y="292" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#B97A58">DETERMINISTIC ENGINE</text>
+
+    <text x="944" y="314" font-family="Manrope, sans-serif" font-size="11" fill="#F6F3ED">1. Request validation (bounds)</text>
+    <text x="944" y="334" font-family="Manrope, sans-serif" font-size="11" fill="#F6F3ED">2. Instance sizing (0.70 cap)</text>
+    <text x="944" y="354" font-family="Manrope, sans-serif" font-size="11" fill="#F6F3ED">3. Rules S1–S3 &amp; D1–D4 engine</text>
+    <text x="944" y="374" font-family="Manrope, sans-serif" font-size="11" fill="#F6F3ED">4. Feasibility check (OS/Campus)</text>
+    <text x="944" y="394" font-family="Manrope, sans-serif" font-size="11" fill="#F6F3ED">5. 30-day cost matrix (7 plans)</text>
+    <text x="944" y="414" font-family="Manrope, sans-serif" font-size="11" fill="#F6F3ED">6. Mixed reserved/burst opt.</text>
+    <text x="944" y="434" font-family="Manrope, sans-serif" font-size="11" fill="#F6F3ED">7. 1-hr scale delay &amp; SLA deficit</text>
+    <text x="944" y="454" font-family="Manrope, sans-serif" font-size="11" fill="#F6F3ED">8. 48-mo break-even horizon</text>
+    <text x="944" y="474" font-family="Manrope, sans-serif" font-size="11" fill="#F6F3ED">9. Blast Lab &amp; FinOps metrics</text>
+    <text x="944" y="494" font-family="Manrope, sans-serif" font-size="11" fill="#F6F3ED">10. Security Sentinel (10 ctrl)</text>
+    <text x="944" y="514" font-family="Manrope, sans-serif" font-size="11" fill="#F6F3ED">11. Engineering Verdict &amp; hash</text>
+    <text x="944" y="534" font-family="Manrope, sans-serif" font-size="11" fill="#F6F3ED">12. Neon DB persistence (db.ts)</text>
+
+    <rect x="944" y="550" width="186" height="50" fill="#202332" stroke="#E1DED7" stroke-opacity="0.3" stroke-width="1" />
+    <text x="952" y="568" font-family="IBM Plex Mono, monospace" font-size="10" fill="#F6F3ED">Shared Across Client &amp; API</text>
+    <text x="952" y="584" font-family="Manrope, sans-serif" font-size="10" fill="#A39BC8">PDF generation runs in browser;</text>
+    <text x="952" y="595" font-family="Manrope, sans-serif" font-size="10" fill="#A39BC8">all persisted saves via server SQL</text>
+  </g>
+
+  <!-- SHARED CONFIGURATION BAR -->
+  <g id="shared-config">
+    <rect x="344" y="642" width="808" height="80" fill="#FBF9F5" stroke="#B97A58" stroke-width="1.3" />
+    <rect x="344" y="642" width="268" height="22" fill="#B97A58" fill-opacity="0.16" />
+    <text x="354" y="657" class="mono-copper" font-size="10">SHARED CONFIG · src/config/cloudwise.ts</text>
+    <text x="626" y="657" class="sans-semi" font-size="10.5">Single Source of Truth for Simulated Rate Card &amp; Parameters</text>
+
+    <text x="356" y="684" class="mono" font-size="10">• Target Utilisation: 70% (0.70) per inst.</text>
+    <text x="660" y="684" class="mono" font-size="10">• Minimum Instances: 1 / hr</text>
+    <text x="954" y="684" class="mono" font-size="10">• Billing Month: 720 hrs</text>
+    <text x="356" y="706" class="mono" font-size="10">• Scale-Up Delay: 1 hour (next-hr activation)</text>
+    <text x="660" y="706" class="mono-copper" font-size="10">• Rate Card: ABES Cloud fictional simulation pricing</text>
+  </g>
+
+  <!-- ========== LAYER D: NEON DATABASE ========== -->
+  <g id="layer-d-neon">
+    <rect x="1212" y="156" width="318" height="236" fill="#F6F3ED" stroke="#91A697" stroke-width="1.6" />
+    <rect x="1212" y="156" width="318" height="24" fill="#91A697" fill-opacity="0.25" />
+    <text x="1224" y="172" class="mono-euc" font-size="10">LAYER D · DATABASE (DBaaS / PaaS-STYLE)</text>
+
+    <text x="1224" y="198" class="sans-bold" font-size="15">Neon — Serverless PostgreSQL</text>
+    <text x="1224" y="214" class="mono" font-size="9.5">@neondatabase/serverless · HTTP SQL · Free Plan</text>
+    <text x="1224" y="231" class="sans-muted" font-size="10">Managed relational persistence without VMs.</text>
+
+    <rect x="1224" y="242" width="294" height="142" fill="#FBF9F5" stroke="#E1DED7" stroke-width="1" />
+    <text x="1234" y="258" class="mono-euc" font-size="9.5">TABLE: scenarios (Postgres JSONB + Meta)</text>
+    <text x="1234" y="274" class="mono" font-size="9.2">id (TEXT PK) · name (TEXT)</text>
+    <text x="1234" y="289" class="mono" font-size="9.2">created_at / updated_at (TIMESTAMPTZ)</text>
+    <text x="1234" y="304" class="mono" font-size="9.2">workload_json (JSONB) · estimate_json (JSONB)</text>
+    <text x="1234" y="319" class="mono" font-size="9.2">security_json (JSONB) · verdict_json (JSONB)</text>
+    <text x="1234" y="334" class="mono" font-size="9.2">config_version (TEXT) · engine_version (TEXT)</text>
+    <line x1="1234" y1="344" x2="1508" y2="344" stroke="#E1DED7" stroke-width="1" />
+    <text x="1234" y="360" class="mono-copper" font-size="9.2">Retrieval: /scenario/{id}</text>
+    <text x="1234" y="374" class="mono-copper" font-size="9.2">Verdict:   /api/scenario/{id}/verdict</text>
+  </g>
+
+  <!-- ========== LAYER E: OPTIONAL EXTERNAL AI ========== -->
+  <g id="layer-e-ai">
+    <rect x="1212" y="400" width="318" height="176" fill="#F6F3ED" stroke="#B97A58" stroke-width="1.5" stroke-dasharray="6 4" />
+    <rect x="1212" y="400" width="318" height="24" fill="#B97A58" fill-opacity="0.16" />
+    <text x="1224" y="416" class="mono-copper" font-size="10.5">LAYER E · OPTIONAL EXTERNAL AI (SaaS)</text>
+
+    <text x="1224" y="442" class="sans-bold" font-size="14.5">Hugging Face Inference API</text>
+    <text x="1224" y="458" class="mono" font-size="10">router.huggingface.co · Qwen/Qwen2.5-7B-Instruct</text>
+    <text x="1224" y="476" class="sans-reg" font-size="11">• Plain-English workload → structured JSON autofill</text>
+    <text x="1224" y="493" class="sans-reg" font-size="11">• Key in server env var HUGGINGFACE_API_KEY only</text>
+
+    <rect x="1224" y="506" width="294" height="58" fill="#FBF9F5" stroke="#91A697" stroke-width="1" />
+    <text x="1234" y="523" class="mono-euc" font-size="10.5">Non-Blocking Deterministic Fallback</text>
+    <text x="1234" y="539" class="sans-reg" font-size="10.5">If key is unset or API times out (8s), falls back</text>
+    <text x="1234" y="553" class="sans-reg" font-size="10.5">automatically to local parseWorkloadPrompt().</text>
+  </g>
+
+  <!-- ========== LAYER F: SOURCE CONTROL & DEPLOYMENT ========== -->
+  <g id="layer-f-github">
+    <rect x="1212" y="592" width="318" height="146" fill="#F6F3ED" stroke="#747783" stroke-width="1.3" />
+    <rect x="1212" y="592" width="318" height="24" fill="#747783" fill-opacity="0.16" />
+    <text x="1224" y="608" class="mono" font-size="10.5">LAYER F · SOURCE CONTROL &amp; CI/CD (SaaS)</text>
+
+    <text x="1224" y="634" class="sans-bold" font-size="14.5">GitHub — Source Repository</text>
+    <text x="1224" y="650" class="mono" font-size="10.5">github.com/Shashwat-Rastogi/cloud_wise (main)</text>
+    <text x="1224" y="670" class="sans-reg" font-size="11">• Workflow: Developer → GitHub push → Vercel build</text>
+    <text x="1224" y="687" class="sans-reg" font-size="11">• Public repo checked via GET /health commit SHA</text>
+    <text x="1224" y="707" class="sans-muted" font-size="10.5">Note: Source control &amp; CI trigger only — GitHub</text>
+    <text x="1224" y="721" class="sans-muted" font-size="10.5">is NOT an application runtime or data store.</text>
+  </g>
+
+  <!-- ==================== DOMAIN 2: SIMULATED ABES CLOUD ==================== -->
+  <g id="domain-2-simulated">
+    <rect x="40" y="778" width="1507" height="222" fill="#FBF9F5" stroke="#B97A58" stroke-width="1.8" stroke-dasharray="3 4" />
+    <rect x="40" y="778" width="690" height="24" fill="#B97A58" />
+    <text x="52" y="794" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="#F6F3ED">DOMAIN 2: ABES CLOUD — FICTIONAL SIMULATION ENVIRONMENT (DOTTED BOUNDARY)</text>
+    <text x="1534" y="794" text-anchor="end" class="mono-copper" font-size="11">Cost &amp; Capacity Models Only · Zero Real Provisioning · Zero Vendor Billing</text>
+
+    <text x="58" y="822" class="sans-reg" font-size="11.5">
+      Simulated rate-card models evaluated strictly in memory by the CloudWise Cost, Elasticity, Blast Lab, and Break-Even engines. No VMs or servers are created externally.
+    </text>
+
+    <!-- 9 Fictional Rate-Card Blocks aligned on a 5x2 clean grid -->
+    <rect x="58" y="836" width="276" height="66" fill="#F6F3ED" stroke="#E1DED7" stroke-width="1" />
+    <text x="70" y="855" class="sans-semi" font-size="11.5">IaaS VM Small (2 vCPU, 4 GB)</text>
+    <text x="70" y="874" class="mono-copper" font-size="11">₹4 / hour  |  100 req/s cap</text>
+    <text x="70" y="891" class="mono-muted" font-size="10">Effective @ 70%: 70 req/s</text>
+
+    <rect x="352" y="836" width="276" height="66" fill="#F6F3ED" stroke="#E1DED7" stroke-width="1" />
+    <text x="364" y="855" class="sans-semi" font-size="11.5">IaaS VM Medium (4 vCPU, 8 GB)</text>
+    <text x="364" y="874" class="mono-copper" font-size="11">₹8 / hour  |  200 req/s cap</text>
+    <text x="364" y="891" class="mono-muted" font-size="10">Effective @ 70%: 140 req/s</text>
+
+    <rect x="646" y="836" width="276" height="66" fill="#F6F3ED" stroke="#E1DED7" stroke-width="1" />
+    <text x="658" y="855" class="sans-semi" font-size="11.5">IaaS VM Large (8 vCPU, 16 GB)</text>
+    <text x="658" y="874" class="mono-copper" font-size="11">₹16 / hour  |  400 req/s cap</text>
+    <text x="658" y="891" class="mono-muted" font-size="10">Effective @ 70%: 280 req/s</text>
+
+    <rect x="940" y="836" width="276" height="66" fill="#F6F3ED" stroke="#E1DED7" stroke-width="1" />
+    <text x="952" y="855" class="sans-semi" font-size="11.5">Reserved IaaS (Any VM Size)</text>
+    <text x="952" y="874" class="mono-copper" font-size="11">40% off On-Demand rate</text>
+    <text x="952" y="891" class="mono-muted" font-size="10">Billed all 720 hrs/month at peak</text>
+
+    <rect x="1234" y="836" width="296" height="66" fill="#F6F3ED" stroke="#E1DED7" stroke-width="1" />
+    <text x="1246" y="855" class="sans-semi" font-size="11.5">PaaS Application Instance</text>
+    <text x="1246" y="874" class="mono-copper" font-size="11">₹6 / hour  |  150 req/s cap</text>
+    <text x="1246" y="891" class="mono-muted" font-size="10">Scales 1 inst at a time (105 @ 70%)</text>
+
+    <!-- Row 2 of Fictional Models -->
+    <rect x="58" y="914" width="348" height="66" fill="#F6F3ED" stroke="#E1DED7" stroke-width="1" />
+    <text x="70" y="933" class="sans-semi" font-size="11.5">SaaS Subscription</text>
+    <text x="70" y="952" class="mono-copper" font-size="11">₹150 / user / month  |  Unlimited capacity</text>
+    <text x="70" y="969" class="mono-muted" font-size="10">Plus cloud storage &amp; data transfer rates</text>
+
+    <rect x="424" y="914" width="398" height="66" fill="#F6F3ED" stroke="#E1DED7" stroke-width="1" />
+    <text x="436" y="933" class="sans-semi" font-size="11.5">On-Premise Server (= VM Large)</text>
+    <text x="436" y="952" class="mono-copper" font-size="11">₹2,40,000 one-time / 36 mo + ₹3,000/mo upkeep</text>
+    <text x="436" y="969" class="mono-muted" font-size="10">400 req/s cap (280 @ 70%) | Evaluated over 48 months</text>
+
+    <rect x="840" y="914" width="336" height="66" fill="#F6F3ED" stroke="#E1DED7" stroke-width="1" />
+    <text x="852" y="933" class="sans-semi" font-size="11.5">Simulated Cloud Storage</text>
+    <text x="852" y="952" class="mono-copper" font-size="11">₹2 / GB-month (Cloud tiers only)</text>
+    <text x="852" y="969" class="mono-muted" font-size="10">Not provisioned on external object storage</text>
+
+    <rect x="1194" y="914" width="336" height="66" fill="#F6F3ED" stroke="#E1DED7" stroke-width="1" />
+    <text x="1206" y="933" class="sans-semi" font-size="11.5">Simulated Data Transfer Out (Egress)</text>
+    <text x="1206" y="952" class="mono-copper" font-size="11">₹5 / GB outbound (Cloud tiers only)</text>
+    <text x="1206" y="969" class="mono-muted" font-size="10">Separated transparently from compute &amp; storage</text>
+  </g>
+
+  <!-- ==================== ORTHOGONAL DATA-FLOW CONNECTORS ==================== -->
+  <g id="connectors">
+    <!-- 1. User -> Frontend: HTTPS -->
+    <path d="M 282 356 L 344 356" fill="none" stroke="#202332" stroke-width="1.6" marker-end="url(#arrow-ink)" />
+    <rect x="287" y="338" width="51" height="14" fill="#FBF9F5" />
+    <text x="313" y="348" text-anchor="middle" class="mono" font-size="9.5">HTTPS</text>
+
+    <!-- 2. Frontend -> Backend: JSON over HTTPS (Request) & Backend -> Frontend (Response) -->
+    <path d="M 662 340 L 708 340" fill="none" stroke="#202332" stroke-width="1.6" marker-end="url(#arrow-ink)" />
+    <rect x="664" y="321" width="42" height="14" fill="#F6F3ED" />
+    <text x="685" y="331" text-anchor="middle" class="mono" font-size="9">JSON</text>
+
+    <path d="M 708 394 L 662 394" fill="none" stroke="#4A6B55" stroke-width="1.6" marker-end="url(#arrow-euc)" />
+    <rect x="663" y="399" width="44" height="14" fill="#F6F3ED" />
+    <text x="685" y="409" text-anchor="middle" class="mono-euc" font-size="9">Result</text>
+
+    <!-- 9. Frontend -> Client jsPDF (Clean orthogonal elbow inside gutter x=304) -->
+    <path d="M 344 584 L 304 584 L 304 672 L 282 672" fill="none" stroke="#4A6B55" stroke-width="1.6" marker-end="url(#arrow-euc)" />
+    <rect x="285" y="616" width="38" height="24" fill="#FBF9F5" />
+    <text x="304" y="627" text-anchor="middle" class="mono-euc" font-size="8.5">Report</text>
+    <text x="304" y="637" text-anchor="middle" class="mono-euc" font-size="8.5">Data</text>
+
+    <!-- 3. Shared Config -> Engine -->
+    <path d="M 934 642 L 934 626" fill="none" stroke="#B97A58" stroke-width="1.6" marker-end="url(#arrow-copper)" />
+    <path d="M 480 642 L 480 626" fill="none" stroke="#B97A58" stroke-width="1.4" marker-end="url(#arrow-copper)" />
+
+    <!-- 4. Calculation Engine / Config <-> Simulated ABES Cloud Domain 2 -->
+    <path d="M 760 722 L 760 778" fill="none" stroke="#B97A58" stroke-width="1.7" marker-end="url(#arrow-copper)" />
+    <rect x="676" y="741" width="168" height="15" fill="#F6F3ED" />
+    <text x="760" y="752" text-anchor="middle" class="mono-copper" font-size="9.5">Simulated Rate Queries</text>
+
+    <path d="M 960 778 L 960 722" fill="none" stroke="#4A6B55" stroke-width="1.7" marker-end="url(#arrow-euc)" />
+    <rect x="886" y="741" width="148" height="15" fill="#F6F3ED" />
+    <text x="960" y="752" text-anchor="middle" class="mono-euc" font-size="9.5">Simulated Estimates</text>
+
+    <!-- 5. Backend <-> Neon Postgres (HTTPS SQL) -->
+    <path d="M 1152 292 L 1212 292" fill="none" stroke="#4A6B55" stroke-width="1.7" marker-end="url(#arrow-euc)" marker-start="url(#arrow-euc)" />
+    <rect x="1156" y="272" width="52" height="15" fill="#FBF9F5" />
+    <text x="1182" y="283" text-anchor="middle" class="mono-euc" font-size="9">HTTPS SQL</text>
+
+    <!-- 6 & 7. Backend <-> Hugging Face (Optional External AI, Dashed Copper Line) -->
+    <path d="M 1152 486 L 1212 486" fill="none" stroke="#B97A58" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#arrow-copper)" marker-start="url(#arrow-copper)" />
+    <rect x="1154" y="466" width="56" height="15" fill="#FBF9F5" />
+    <text x="1182" y="477" text-anchor="middle" class="mono-copper" font-size="9">Optional</text>
+
+    <!-- 10. GitHub -> Vercel CI/CD Build -->
+    <path d="M 1212 674 L 1170 674" fill="none" stroke="#5E558A" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#arrow-lav)" />
+    <rect x="1172" y="655" width="38" height="14" fill="#FBF9F5" />
+    <text x="1191" y="665" text-anchor="middle" class="mono-lav" font-size="8.5">CI/CD</text>
+  </g>
+
+  <!-- ==================== LEGEND & FOOTER ==================== -->
+  <g id="legend-footer">
+    <rect x="40" y="1014" width="1507" height="72" fill="#FBF9F5" stroke="#E1DED7" stroke-width="1.2" />
+
+    <text x="58" y="1038" class="sans-bold" font-size="11.5">Legend:</text>
+
+    <!-- Legend Item 1: Solid line -->
+    <line x1="120" y1="1034" x2="156" y2="1034" stroke="#202332" stroke-width="1.7" marker-end="url(#arrow-ink)" />
+    <text x="164" y="1038" class="sans-reg" font-size="11">Actual implemented flow</text>
+
+    <!-- Legend Item 2: Dashed line -->
+    <line x1="340" y1="1034" x2="376" y2="1034" stroke="#B97A58" stroke-width="1.7" stroke-dasharray="5 4" marker-end="url(#arrow-copper)" />
+    <text x="384" y="1038" class="sans-reg" font-size="11">Optional / CI/CD integration</text>
+
+    <!-- Legend Item 3: Dotted boundary -->
+    <rect x="580" y="1025" width="28" height="16" fill="none" stroke="#B97A58" stroke-width="1.6" stroke-dasharray="3 3" />
+    <text x="616" y="1038" class="sans-reg" font-size="11">Simulated environment (no real servers)</text>
+
+    <!-- Legend Item 4: Solid group boundary -->
+    <rect x="868" y="1025" width="28" height="16" fill="none" stroke="#A39BC8" stroke-width="1.6" />
+    <text x="904" y="1038" class="sans-reg" font-size="11">Hosting / infrastructure boundary</text>
+
+    <!-- Legend Item 5: Eucalyptus response -->
+    <line x1="1126" y1="1034" x2="1162" y2="1034" stroke="#4A6B55" stroke-width="1.7" marker-end="url(#arrow-euc)" />
+    <text x="1170" y="1038" class="sans-reg" font-size="11">SQL / response / PDF output flow</text>
+
+    <line x1="58" y1="1052" x2="1528" y2="1052" stroke="#E1DED7" stroke-width="1" />
+
+    <text x="58" y="1073" class="mono-muted" font-size="10.5">
+      Zero-Cost Deployment Summary: Vercel Hobby (PaaS) + Neon Free Postgres (DBaaS) + GitHub Free (SaaS) + Optional Hugging Face Free + Browser jsPDF | ₹0 Spent
+    </text>
+    <text x="1528" y="1073" text-anchor="end" class="mono" font-size="11">Page 1 of 2</text>
+  </g>
+</svg>
