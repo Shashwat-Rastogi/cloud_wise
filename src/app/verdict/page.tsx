@@ -103,6 +103,15 @@ function VerdictPageInner() {
   );
 
   const displayedVerdict = persistedVerdict ?? liveVerdict;
+  const activeSavedId = loadActiveScenarioId();
+  const effectiveOutdated =
+    isOutdated ||
+    Boolean(
+      persistedVerdict &&
+        scenarioParam &&
+        activeSavedId === scenarioParam &&
+        persistedVerdict.workloadFingerprint !== liveVerdict.workloadFingerprint
+    );
 
   const handleSaveSnapshot = async () => {
     setSaving(true);
@@ -198,7 +207,7 @@ function VerdictPageInner() {
       ) : (
         <EngineeringVerdictPanel
           verdict={displayedVerdict}
-          isOutdated={isOutdated}
+          isOutdated={effectiveOutdated}
           onSaveSnapshot={handleSaveSnapshot}
           savingSnapshot={saving}
         />

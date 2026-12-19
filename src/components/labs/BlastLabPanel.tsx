@@ -16,7 +16,10 @@ import {
   normalizeBlastConfig,
   runBlastLabSimulation,
 } from "@/lib/blast-lab";
-import { SLA_BREACH_DISCLAIMER } from "@/lib/feasibility";
+import {
+  SCALE_MODEL_ASSUMPTIONS,
+  SLA_BREACH_DISCLAIMER,
+} from "@/lib/feasibility";
 import type {
   BlastLabConfig,
   BlastTrafficPattern,
@@ -685,6 +688,11 @@ export function BlastLabPanel({
             </p>
             <p className="mt-2.5 border-t border-[#B97A58]/25 pt-2 text-[10.5px] leading-relaxed text-[#747783]">
               {SLA_BREACH_DISCLAIMER}
+            </p>
+            <p className="mt-1.5 border-t border-[#B97A58]/20 pt-1.5 text-[10px] leading-relaxed text-[#747783]">
+              <strong className="text-[#202332]">Assumptions:</strong>{" "}
+              {SCALE_MODEL_ASSUMPTIONS[0].label} — {SCALE_MODEL_ASSUMPTIONS[0].detail}{" "}
+              {SCALE_MODEL_ASSUMPTIONS[1].label} — {SCALE_MODEL_ASSUMPTIONS[1].detail}
             </p>
           </div>
         </div>

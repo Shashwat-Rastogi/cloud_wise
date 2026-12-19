@@ -25,7 +25,28 @@ export interface RecommendationVsCostComparison {
 }
 
 export const SLA_BREACH_DISCLAIMER =
-  "This simulation flags hours where active instance capacity is below calculated required capacity. It is a modelled capacity shortfall, not direct evidence of actual latency, failed requests, downtime, or availability SLA violation.";
+  "This simulation identifies hours when active instance capacity is below calculated required capacity. It represents a modelled capacity shortfall and does not independently establish actual response-time violations, failed requests, service downtime, or availability SLA violations.";
+
+export const SCALE_MODEL_ASSUMPTIONS = [
+  {
+    label: "Scale-up (1-hr delay)",
+    detail:
+      "Newly requested instances become active in the next simulated hour; only scale-up incurs the 1-hour provisioning delay.",
+  },
+  {
+    label: "Scale-down (immediate)",
+    detail:
+      "Active capacity can reduce immediately when calculated demand decreases, according to active(h) = min(needed(h), needed(h - 1)).",
+  },
+  {
+    label: "Minimum capacity",
+    detail: "At least 1 instance remains active at every hour.",
+  },
+  {
+    label: "Target utilisation",
+    detail: "70% effective capacity target per instance.",
+  },
+] as const;
 
 export function assessOptionFeasibility(
   option: CostOptionBreakdown,

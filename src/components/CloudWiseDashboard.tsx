@@ -29,6 +29,7 @@ import {
 import { normalizeWorkload, runEstimate } from "@/lib/cloudwise-engine";
 import {
   compareRecommendedVsLowestFeasible,
+  SCALE_MODEL_ASSUMPTIONS,
   SLA_BREACH_DISCLAIMER,
 } from "@/lib/feasibility";
 import { exportScenarioPdf } from "@/lib/pdf-export";
@@ -1610,9 +1611,22 @@ export default function CloudWiseDashboard({
               </div>
             </div>
 
-            <p className="mt-3 rounded-lg border border-[#E7E4DE] bg-[#F6F3ED] px-3 py-2 text-[11px] leading-relaxed text-[#747783]">
-              {SLA_BREACH_DISCLAIMER}
-            </p>
+            <div className="mt-3 space-y-2 rounded-lg border border-[#E7E4DE] bg-[#F6F3ED] px-3 py-2.5 text-[11px] leading-relaxed text-[#747783]">
+              <p>
+                <strong className="text-[#202332]">
+                  SIMULATED CAPACITY-RELATED SLA BREACH:
+                </strong>{" "}
+                {SLA_BREACH_DISCLAIMER}
+              </p>
+              <p className="border-t border-[#E7E4DE] pt-1.5 text-[10.5px]">
+                <strong className="text-[#202332]">
+                  Scale-Up vs. Scale-Down Model:
+                </strong>{" "}
+                {SCALE_MODEL_ASSUMPTIONS.map(
+                  (a) => `${a.label}: ${a.detail}`
+                ).join(" ")}
+              </p>
+            </div>
           </section>
 
           {/* Mixed Plan Optimizer Card */}
@@ -1700,10 +1714,6 @@ export default function CloudWiseDashboard({
                 </span>
               </div>
             </div>
-
-            <p className="mt-3 rounded-lg border border-[#E7E4DE] bg-[#F6F3ED] px-3 py-2 text-[11px] leading-relaxed text-[#747783]">
-              {SLA_BREACH_DISCLAIMER}
-            </p>
           </section>
         </div>
       </Reveal>

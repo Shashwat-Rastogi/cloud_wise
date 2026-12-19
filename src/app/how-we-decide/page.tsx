@@ -7,7 +7,10 @@ import {
 } from "@/config/cloudwise";
 import { ScaleDelayDiagram } from "@/components/ScaleDelayDiagram";
 import { Reveal } from "@/components/MotionPrimitives";
-import { SLA_BREACH_DISCLAIMER } from "@/lib/feasibility";
+import {
+  SCALE_MODEL_ASSUMPTIONS,
+  SLA_BREACH_DISCLAIMER,
+} from "@/lib/feasibility";
 
 function formatInr(amount: number): string {
   return `₹${new Intl.NumberFormat("en-IN", {
@@ -334,17 +337,32 @@ export default function HowWeDecidePage() {
                 <code className="font-mono text-[#202332]">
                   active(h) &lt; needed(h)
                 </code>{" "}
-                triggers a{" "}
+                is flagged as a{" "}
                 <span className="font-semibold text-[#B97A58]">
-                  SIMULATED CAPACITY-RELATED SLA BREACH
+                  simulated capacity-related SLA breach
                 </span>
-                .
+                . Only scale-up incurs this 1-hour delay; scale-down reduces
+                capacity immediately when calculated demand decreases.
               </p>
 
               {/* Animated 4-hour delay timeline diagram */}
               <ScaleDelayDiagram />
 
-              <p className="mt-3 rounded-lg border border-[#E7E4DE] bg-[#F6F3ED] px-3 py-2 text-[11px] leading-relaxed text-[#747783]">
+              <div className="mt-3 rounded-lg border border-[#E7E4DE] bg-[#F6F3ED] px-3 py-2.5 text-[11px] leading-relaxed text-[#747783]">
+                <p className="mb-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#202332]">
+                  Modelling Assumptions (Canonical Assignment Model)
+                </p>
+                <ul className="grid gap-1 sm:grid-cols-2">
+                  {SCALE_MODEL_ASSUMPTIONS.map((item) => (
+                    <li key={item.label}>
+                      <strong className="text-[#202332]">{item.label}:</strong>{" "}
+                      {item.detail}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <p className="mt-2.5 rounded-lg border border-[#E7E4DE] bg-[#F6F3ED] px-3 py-2 text-[11px] leading-relaxed text-[#747783]">
                 {SLA_BREACH_DISCLAIMER}
               </p>
 

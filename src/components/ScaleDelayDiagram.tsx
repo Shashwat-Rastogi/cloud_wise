@@ -35,7 +35,8 @@ const TIMELINE_STEPS = [
     needed: 1,
     activeNoBuffer: 1,
     status: "Immediate Scale-Down",
-    detail: "Demand recedes to 130 req/s; excess instances release without delay.",
+    detail:
+      "Demand drops to 130 req/s; only scale-up has a 1-hour delay, so active capacity reduces immediately to 1 instance.",
   },
 ] as const;
 

@@ -282,6 +282,7 @@ export function buildEngineeringVerdict(
 
     assumptionsAndLimitations: [
       "System parameters are fixed by src/config/cloudwise.ts (70% target CPU utilisation per instance, min 1 instance, 1-hour scale-up delay, 720-hour 30-day month).",
+      "Only scale-up incurs the 1-hour provisioning delay; active capacity reduces immediately when calculated hourly demand decreases.",
       SLA_BREACH_DISCLAIMER,
       "Monthly request volume extrapolates the 24-hour curve across 30 days (sum(RPS) × 3,600 × 30).",
       "Security Sentinel assesses declared architecture controls; unverified controls stay UNKNOWN rather than PASS.",
