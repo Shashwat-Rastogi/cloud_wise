@@ -160,6 +160,27 @@
   }
 }
 
+@keyframes cwOrbitSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes cwEnginePulse {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.035);
+  }
+}
+
 .cw-animate-fade-up {
   animation: cwFadeUp 620ms var(--cw-ease) both;
 }
@@ -182,6 +203,17 @@
   animation: cwFloatSlow 5.5s ease-in-out infinite;
 }
 
+.cw-orbit-slow {
+  transform-origin: 190px 135px;
+  animation: cwOrbitSlow 54s linear infinite;
+}
+
+.cw-engine-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cwEnginePulse 3.4s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -191,7 +223,9 @@
   .cw-animate-fade-in,
   .cw-node-pulse,
   .cw-signal-dash,
-  .cw-float-slow {
+  .cw-float-slow,
+  .cw-orbit-slow,
+  .cw-engine-pulse {
     animation: none !important;
   }
 
