@@ -14,17 +14,111 @@ import {
 import { STUDENT_META } from "@/config/cloudwise";
 import { CloudWiseMark } from "@/components/CloudWiseMark";
 
-const NAV_LINKS = [
-  { href: "/", label: "Advisor" },
-  { href: "/compare", label: "Compare Scenarios" },
-  { href: "/how-we-decide", label: "How We Decide" },
-] as const;
+interface NavGroup {
+  id: "advisor" | "lab" | "intelligence" | "reporting";
+  label: string;
+  href: string;
+  items: Array<{ label: string; href: string; desc: string }>;
+}
+
+const NAV_GROUPS: NavGroup[] = [
+  {
+    id: "advisor",
+    label: "Advisor",
+    href: "/",
+    items: [
+      {
+        label: "Workload Advisor",
+        href: "/",
+        desc: "24-hr curve, cost matrix & elasticity",
+      },
+      {
+        label: "Saved Scenarios",
+        href: "/compare",
+        desc: "Inspect & compare persisted scenarios",
+      },
+    ],
+  },
+  {
+    id: "lab",
+    label: "Engineering Lab",
+    href: "/lab?tab=blast",
+    items: [
+      {
+        label: "Blast Lab",
+        href: "/lab?tab=blast",
+        desc: "Load spikes & 1-hr delay deficits",
+      },
+      {
+        label: "Campus Pulse",
+        href: "/lab?tab=pulse",
+        desc: "7 synthetic campus traffic profiles",
+      },
+      {
+        label: "What-If Explorer",
+        href: "/lab?tab=whatif",
+        desc: "Single-variable cost sensitivity",
+      },
+    ],
+  },
+  {
+    id: "intelligence",
+    label: "Intelligence",
+    href: "/intelligence?tab=dna",
+    items: [
+      {
+        label: "Decision DNA",
+        href: "/intelligence?tab=dna",
+        desc: "Rule audit & counterfactual explorer",
+      },
+      {
+        label: "FinOps Intelligence",
+        href: "/intelligence?tab=finops",
+        desc: "Unit economics & cost attribution",
+      },
+      {
+        label: "Security Sentinel",
+        href: "/intelligence?tab=security",
+        desc: "10-control architecture assessment",
+      },
+      {
+        label: "Architecture Blueprint",
+        href: "/intelligence?tab=blueprint",
+        desc: "Dynamic trust-boundary diagram",
+      },
+    ],
+  },
+  {
+    id: "reporting",
+    label: "Reporting",
+    href: "/verdict",
+    items: [
+      {
+        label: "Engineering Verdict",
+        href: "/verdict",
+        desc: "Complete auditable decision report",
+      },
+      {
+        label: "Compare Scenarios",
+        href: "/compare",
+        desc: "Side-by-side scenario deltas",
+      },
+      {
+        label: "How We Decide",
+        href: "/how-we-decide",
+        desc: "Transparent rules & rate card",
+      },
+    ],
+  },
+];
 
 export function SiteHeader() {
   const pathname = usePathname();
   const router = useRouter();
   const [scrolled, setScrolled] = useState(false);
+  const [openNavGroup, setOpenNavGroup] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const navRef = useRef<HTMLElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -37,14 +131,19 @@ export function SiteHeader() {
   }, []);
 
   useEffect(() => {
-    if (!menuOpen) return;
     const onDocClick = (e: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
         setMenuOpen(false);
       }
+      if (navRef.current && !navRef.current.contains(e.target as Node)) {
+        setOpenNavGroup(null);
+      }
     };
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setMenuOpen(false);
+      if (e.key === "Escape") {
+        setMenuOpen(false);
+        setOpenNavGroup(null);
+      }
     };
     document.addEventListener("mousedown", onDocClick);
     document.addEventListener("keydown", onKeyDown);
@@ -52,7 +151,18 @@ export function SiteHeader() {
       document.removeEventListener("mousedown", onDocClick);
       document.removeEventListener("keydown", onKeyDown);
     };
-  }, [menuOpen]);
+  }, []);
+
+  const isGroupActive = (id: NavGroup["id"]) => {
+    if (id === "advisor") return pathname === "/" || pathname.startsWith("/scenario");
+    if (id === "lab") return pathname.startsWith("/lab");
+    if (id === "intelligence") return pathname.startsWith("/intelligence");
+    return (
+      pathname.startsWith("/verdict") ||
+      pathname.startsWith("/compare") ||
+      pathname.startsWith("/how-we-decide")
+    );
+  };
 
   const handleReplayIntro = () => {
     setMenuOpen(false);
@@ -78,17 +188,17 @@ export function SiteHeader() {
           : "border-b border-[#E7E4DE]/70 bg-[#F6F3ED]/85"
       }`}
     >
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 sm:px-6 md:flex-nowrap lg:px-8">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 sm:px-6 lg:flex-nowrap lg:px-8">
         {/* Brand Identity */}
         <Link
           href="/"
-          className="group flex items-center gap-3 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A39BC8]"
+          className="group flex shrink-0 items-center gap-3 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A39BC8]"
         >
           <CloudWiseMark
             tone="dark"
-            className="h-9 w-9 transition-transform duration-300 group-hover:-translate-y-0.5"
+            className="h-9 w-9 shrink-0 transition-transform duration-300 group-hover:-translate-y-0.5"
           />
-          <span className="flex flex-col">
+          <span className="flex flex-col whitespace-nowrap">
             <span className="font-serif text-[21px] leading-none tracking-tight text-[#202332]">
               {STUDENT_META.appName}
             </span>
@@ -98,29 +208,74 @@ export function SiteHeader() {
           </span>
         </Link>
 
-        {/* Primary Navigation */}
+        {/* Four-Pillar Navigation */}
         <nav
+          ref={navRef}
           aria-label="Primary Navigation"
-          className="flex flex-wrap items-center gap-1 sm:gap-2"
+          className="flex flex-wrap items-center gap-1 sm:gap-1.5"
         >
-          {NAV_LINKS.map((item) => {
-            const isActive =
-              item.href === "/"
-                ? pathname === "/" || pathname.startsWith("/scenario")
-                : pathname.startsWith(item.href);
+          {NAV_GROUPS.map((group) => {
+            const active = isGroupActive(group.id);
+            const open = openNavGroup === group.id;
             return (
-              <Link
-                key={item.href}
-                href={item.href}
-                data-active={isActive ? "true" : "false"}
-                className={`cw-nav-link whitespace-nowrap rounded-md px-3 py-2 text-[13px] font-semibold tracking-[0.01em] transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A39BC8] ${
-                  isActive
-                    ? "text-[#202332]"
-                    : "text-[#747783] hover:text-[#202332]"
-                }`}
-              >
-                {item.label}
-              </Link>
+              <div key={group.id} className="relative">
+                <div className="flex items-center">
+                  <Link
+                    href={group.href}
+                    data-active={active ? "true" : "false"}
+                    onClick={() => setOpenNavGroup(null)}
+                    className={`cw-nav-link whitespace-nowrap rounded-md px-2.5 py-2 text-[13px] font-semibold tracking-[0.01em] transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A39BC8] ${
+                      active
+                        ? "text-[#202332]"
+                        : "text-[#747783] hover:text-[#202332]"
+                    }`}
+                  >
+                    {group.label}
+                  </Link>
+                  <button
+                    type="button"
+                    aria-label={`Toggle ${group.label} menu`}
+                    aria-expanded={open}
+                    onClick={() =>
+                      setOpenNavGroup((cur) =>
+                        cur === group.id ? null : group.id
+                      )
+                    }
+                    className="-ml-1 rounded p-1 text-[#747783] transition-colors hover:text-[#202332] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A39BC8]"
+                  >
+                    <ChevronDown
+                      className={`h-3.5 w-3.5 transition-transform duration-200 ${
+                        open ? "rotate-180 text-[#202332]" : ""
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                {open && (
+                  <div className="cw-animate-fade-in absolute left-0 mt-1.5 w-64 rounded-xl border border-[#E7E4DE] bg-[#FBF9F5] p-2 shadow-[0_18px_38px_-16px_rgba(32,35,50,0.22)]">
+                    <p className="px-2.5 pb-1.5 pt-1 font-mono text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#747783]">
+                      {group.label}
+                    </p>
+                    <div className="space-y-0.5">
+                      {group.items.map((item) => (
+                        <Link
+                          key={item.label}
+                          href={item.href}
+                          onClick={() => setOpenNavGroup(null)}
+                          className="block rounded-lg px-2.5 py-2 transition-colors hover:bg-[#EFECE4]"
+                        >
+                          <span className="block text-xs font-semibold text-[#202332]">
+                            {item.label}
+                          </span>
+                          <span className="block text-[10.5px] text-[#747783]">
+                            {item.desc}
+                          </span>
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
             );
           })}
         </nav>
@@ -141,7 +296,7 @@ export function SiteHeader() {
             <span className="font-semibold tracking-tight">
               {STUDENT_META.name}
             </span>
-            <span className="hidden font-mono text-[11px] text-[#747783] sm:inline tabular-nums">
+            <span className="hidden font-mono text-[11px] text-[#747783] xl:inline tabular-nums">
               {STUDENT_META.rollNo}
             </span>
             <ChevronDown
@@ -174,8 +329,23 @@ export function SiteHeader() {
               </div>
 
               <div className="mt-2 space-y-1 text-xs">
+                <Link
+                  href="/verdict"
+                  role="menuitem"
+                  onClick={() => setMenuOpen(false)}
+                  className="flex items-center justify-between rounded-lg px-2.5 py-2 font-medium text-[#202332] transition-colors hover:bg-[#EFECE4]"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <Terminal
+                      className="h-3.5 w-3.5 text-[#B97A58]"
+                      aria-hidden="true"
+                    />
+                    Engineering Verdict Report
+                  </span>
+                </Link>
+
                 <a
-                  href={`https://github.com/${STUDENT_META.githubUsername}`}
+                  href={`https://github.com/${STUDENT_META.githubUsername}/cloud_wise`}
                   target="_blank"
                   rel="noreferrer"
                   role="menuitem"
@@ -187,7 +357,7 @@ export function SiteHeader() {
                       className="h-3.5 w-3.5 text-[#747783]"
                       aria-hidden="true"
                     />
-                    GitHub · {STUDENT_META.githubUsername}
+                    GitHub · {STUDENT_META.githubUsername}/cloud_wise
                   </span>
                 </a>
 
@@ -210,21 +380,6 @@ export function SiteHeader() {
                     GET /health
                   </span>
                 </a>
-
-                <Link
-                  href="/how-we-decide"
-                  role="menuitem"
-                  onClick={() => setMenuOpen(false)}
-                  className="flex items-center justify-between rounded-lg px-2.5 py-2 font-medium text-[#202332] transition-colors hover:bg-[#EFECE4]"
-                >
-                  <span className="inline-flex items-center gap-2">
-                    <Terminal
-                      className="h-3.5 w-3.5 text-[#A39BC8]"
-                      aria-hidden="true"
-                    />
-                    Rate Card &amp; Rulebook
-                  </span>
-                </Link>
 
                 <button
                   type="button"

@@ -86,12 +86,17 @@ export async function POST(req: NextRequest) {
   }
 
   const estimate = runEstimate(validation.data);
+  const securityEvidence =
+    "securityEvidence" in body && isPlainObject(body.securityEvidence)
+      ? body.securityEvidence
+      : undefined;
 
   try {
     const saved = await saveScenario(
       estimate.workload.name,
       estimate.workload,
-      estimate
+      estimate,
+      securityEvidence
     );
 
     return NextResponse.json(

@@ -1,5 +1,6 @@
 import { jsPDF } from "jspdf";
 import { STUDENT_META } from "@/config/cloudwise";
+import type { EngineeringVerdictReport } from "@/lib/intelligence-types";
 import type { EstimateResponse } from "@/lib/types";
 
 /**
@@ -323,4 +324,241 @@ export function exportScenarioPdf(
 
   const slug = slugifyName(estimate.workload.name);
   doc.save(`cloudwise-${slug}.pdf`);
+}
+
+/**
+ * Generates a polished multi-page A4 Engineering Verdict PDF grounded
+ * entirely in the computed CloudWise 2.0 scenario report.
+ */
+export function exportEngineeringVerdictPdf(
+  verdict: EngineeringVerdictReport
+): void {
+  const doc = new jsPDF({
+    orientation: "portrait",
+    unit: "mm",
+    format: "a4",
+  });
+
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const margin = 14;
+  const contentWidth = pageWidth - margin * 2;
+  let y = 16;
+
+  const pdfText = (
+    str: string,
+    x: number,
+    yPos: number,
+    options?: Parameters<jsPDF["text"]>[3]
+  ) => {
+    doc.text(sanitizePdfText(str), x, yPos, options);
+  };
+
+  const ensureSpace = (neededMm: number) => {
+    if (y + neededMm > pageHeight - 16) {
+      doc.addPage();
+      y = 16;
+    }
+  };
+
+  const drawHeading = (num: string, title: string) => {
+    ensureSpace(14);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(10.5);
+    doc.setTextColor(32, 35, 50); // Midnight Ink
+    pdfText(`${num}. ${title}`, margin, y);
+    y += 2;
+    doc.setDrawColor(185, 122, 88); // Antique Copper rule
+    doc.setLineWidth(0.35);
+    doc.line(margin, y, margin + contentWidth, y);
+    y += 5;
+  };
+
+  const writeWrappedBullets = (items: string[], indent = 2) => {
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8.8);
+    doc.setTextColor(45, 50, 68);
+    for (const item of items) {
+      const lines = doc.splitTextToSize(
+        sanitizePdfText(`- ${item}`),
+        contentWidth - indent - 1
+      ) as string[];
+      ensureSpace(lines.length * 4.2 + 1.5);
+      doc.text(lines, margin + indent, y);
+      y += lines.length * 4.2 + 1;
+    }
+    y += 2;
+  };
+
+  // Cover Header Banner
+  doc.setFillColor(32, 35, 50); // Midnight Ink #202332
+  doc.rect(margin, y - 4, contentWidth, 30, "F");
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(14);
+  doc.setTextColor(246, 243, 237);
+  pdfText("CloudWise 2.0 - Engineering Verdict Report", margin + 4, y + 3);
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8.6);
+  doc.setTextColor(163, 155, 200);
+  pdfText(
+    `Author: ${STUDENT_META.name} (${STUDENT_META.rollNo}) | Config: ${verdict.configVersion} | Engine: ${verdict.engineVersion}`,
+    margin + 4,
+    y + 9
+  );
+  doc.setTextColor(231, 228, 222);
+  pdfText(
+    `Workload: ${verdict.executiveSummary.workloadName}${verdict.scenarioId ? ` | Scenario ID: ${verdict.scenarioId}` : ""} | Fingerprint: ${verdict.workloadFingerprint}`,
+    margin + 4,
+    y + 14.5
+  );
+  pdfText(
+    `Verdict ID: ${verdict.verdictId} | Generated: ${verdict.generatedAt.replace("T", " ").slice(0, 19)} UTC`,
+    margin + 4,
+    y + 20
+  );
+
+  y += 33;
+
+  // 1. Executive Summary
+  drawHeading("1", "Executive Summary");
+  const { executiveSummary } = verdict;
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(9.8);
+  doc.setTextColor(185, 122, 88);
+  pdfText(
+    `Recommended Architecture: ${executiveSummary.recommendedServiceModel} on ${executiveSummary.recommendedDeploymentModel} Cloud | Est. ${formatInr(executiveSummary.estimatedMonthlyCostInr)}/mo`,
+    margin,
+    y
+  );
+  y += 5;
+  writeWrappedBullets([
+    `Compute Strategy: ${executiveSummary.recommendedComputeStrategy}`,
+    `Primary Engineering Risk: ${executiveSummary.primaryEngineeringRisk}`,
+    ...executiveSummary.keyFindings,
+  ]);
+
+  // 2. Architecture Explanation
+  drawHeading("2", "Architecture Verdict & Decision DNA");
+  const { architectureVerdict } = verdict;
+  writeWrappedBullets([
+    `Triggered Rules: ${architectureVerdict.triggeredRuleIds.join(", ")}`,
+    ...architectureVerdict.whyRecommended,
+    ...architectureVerdict.influencingConstraints.slice(0, 4),
+    ...architectureVerdict.rejectedAlternatives
+      .slice(0, 4)
+      .map((a) => `Alternative Rejected (${a.option}): ${a.reason}`),
+  ]);
+
+  // 3. Capacity Analysis
+  drawHeading("3", "Capacity & Elasticity Analysis (Blast Lab)");
+  const { capacityVerdict } = verdict;
+  writeWrappedBullets([
+    `Peak Required Instances: ${capacityVerdict.peakRequiredInstances} | Effective Unit Capacity: ${capacityVerdict.effectiveCapacityPerInstanceRps} req/s (Total Peak Capacity: ${capacityVerdict.totalPeakCapacityRps} req/s)`,
+    `Highest Capacity Deficit: ${capacityVerdict.highestCapacityDeficitRps} req/s | SLA Breach Hours: ${capacityVerdict.slaBreachHours.length === 0 ? "0 hrs" : capacityVerdict.slaBreachHours.map((h) => `${String(h).padStart(2, "0")}:00`).join(", ")}`,
+    `Most Problematic Hour: ${capacityVerdict.mostProblematicHourExplanation}`,
+    `Pending Activation Rule: ${capacityVerdict.pendingActivationNote}`,
+    `Fixed-Peak Waste Avoided: ${capacityVerdict.overProvisioningWastePercent}% | ${capacityVerdict.bufferEffectivenessNote}`,
+  ]);
+
+  // 4. Cost Analysis
+  drawHeading("4", "FinOps Cost & Break-Even Analysis");
+  const { financialVerdict } = verdict;
+  writeWrappedBullets([
+    `Cheapest Monthly Plan: ${financialVerdict.cheapestFeasiblePlan} = ${formatInr(financialVerdict.monthlyTotalCostInr)}/mo (Compute ${formatInr(financialVerdict.cheapestOption.computeCost)}, Storage ${formatInr(financialVerdict.cheapestOption.storageCost)}, Transfer ${formatInr(financialVerdict.cheapestOption.transferCost)})`,
+    `Unit Cost: ${formatInr(financialVerdict.costPer1000RequestsInr)} per 1,000 requests`,
+    `Elasticity Savings vs Fixed Peak: ${formatInr(financialVerdict.savingsVsFixedPeakInr)}/mo`,
+    `Mixed Plan: ${financialVerdict.mixedPlanSummary}`,
+    `Largest Cost Driver: ${financialVerdict.largestCostDriver}`,
+    `Break-Even Finding: ${financialVerdict.breakEvenSummary}`,
+    financialVerdict.estimateDisclaimer,
+  ]);
+
+  // 5. Security Assessment
+  drawHeading("5", "Security Sentinel Architectural Assessment");
+  const { securityVerdict, security } = verdict;
+  writeWrappedBullets([
+    `Status Counts: ${securityVerdict.passCount} PASS | ${securityVerdict.needsAttentionCount} NEEDS ATTENTION | ${securityVerdict.unknownCount} UNKNOWN (missing evidence never defaults to PASS)`,
+    ...security.findings.map(
+      (f) => `[${f.status}] ${f.control}: ${f.reason} Mitigation: ${f.recommendedMitigation}`
+    ),
+  ]);
+
+  // 6. Architecture Diagram (Vector Topology Schematic)
+  drawHeading("6", `Architecture Blueprint (${verdict.blueprint.title})`);
+  ensureSpace(58);
+  const diagramY = y;
+  doc.setFillColor(246, 243, 237);
+  doc.setDrawColor(231, 228, 222);
+  doc.rect(margin, diagramY, contentWidth, 50, "FD");
+
+  const nodes = verdict.blueprint.nodes.slice(0, 5);
+  const boxW = Math.min(32, (contentWidth - 16) / Math.max(1, nodes.length) - 4);
+  const spacing = (contentWidth - 12 - boxW * nodes.length) / Math.max(1, nodes.length - 1);
+
+  nodes.forEach((node, idx) => {
+    const bx = margin + 6 + idx * (boxW + spacing);
+    const by = diagramY + 12;
+    const isCampus = node.zone === "campus";
+    doc.setFillColor(isCampus ? 32 : 251, isCampus ? 35 : 249, isCampus ? 50 : 245);
+    doc.setDrawColor(isCampus ? 185 : 163, isCampus ? 122 : 155, isCampus ? 88 : 200);
+    doc.rect(bx, by, boxW, 24, "FD");
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(7);
+    doc.setTextColor(isCampus ? 246 : 32, isCampus ? 243 : 35, isCampus ? 237 : 50);
+    const titleLines = doc.splitTextToSize(sanitizePdfText(node.label), boxW - 3) as string[];
+    doc.text(titleLines.slice(0, 2), bx + 1.5, by + 6);
+
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(6.2);
+    doc.setTextColor(isCampus ? 163 : 116, isCampus ? 155 : 119, isCampus ? 200 : 131);
+    const subLines = doc.splitTextToSize(sanitizePdfText(`${node.serviceModel} | ${node.zone}`), boxW - 3) as string[];
+    doc.text(subLines.slice(0, 2), bx + 1.5, by + 16);
+
+    if (idx < nodes.length - 1) {
+      doc.setDrawColor(116, 119, 131);
+      doc.line(bx + boxW, by + 12, bx + boxW + spacing, by + 12);
+    }
+  });
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(7.5);
+  doc.setTextColor(116, 119, 131);
+  pdfText(
+    `Boundaries: ${verdict.blueprint.boundaries.map((b) => b.label).join(" | ")}`,
+    margin + 4,
+    diagramY + 45
+  );
+  y = diagramY + 55;
+
+  // 7. Engineering Trade-offs
+  drawHeading("7", "Engineering Trade-Offs");
+  writeWrappedBullets(
+    verdict.engineeringTradeOffs.map((t) => `${t.dimension}: ${t.tradeOff}`)
+  );
+
+  // 8. Final Recommendation
+  drawHeading("8", "Final Engineering Recommendation");
+  const { finalRecommendation } = verdict;
+  writeWrappedBullets([
+    `Selected Architecture: ${finalRecommendation.selectedArchitecture}`,
+    `Provisioning Strategy: ${finalRecommendation.selectedProvisioningStrategy}`,
+    `Estimated Monthly Cost: ${formatInr(finalRecommendation.estimatedMonthlyCostInr)}/mo`,
+    `Main Operational Concern: ${finalRecommendation.mainOperationalConcern}`,
+    `Main Financial Advantage: ${finalRecommendation.mainFinancialAdvantage}`,
+    `Highest-Priority Security Improvement: ${finalRecommendation.highestPrioritySecurityImprovement}`,
+    `Recommended Next Action: ${finalRecommendation.recommendedNextAction}`,
+  ]);
+
+  // 9. Assumptions and Limitations
+  drawHeading("9", "Assumptions and Limitations");
+  writeWrappedBullets([
+    ...verdict.assumptionsAndLimitations,
+    ...verdict.scalabilityVerdict.simulationLimitations,
+  ]);
+
+  const slug = slugifyName(verdict.executiveSummary.workloadName);
+  doc.save(`cloudwise-verdict-${slug}.pdf`);
 }

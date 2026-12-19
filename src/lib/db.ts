@@ -3,6 +3,16 @@ import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import {
+  buildEngineeringVerdict,
+  computeWorkloadFingerprint,
+} from "@/lib/engineering-verdict";
+import {
+  CLOUDWISE_CONFIG_VERSION,
+  CLOUDWISE_ENGINE_VERSION,
+  type EngineeringVerdictReport,
+  type SecurityEvidenceInput,
+} from "@/lib/intelligence-types";
 import type {
   DeploymentModel,
   EstimateResponse,
@@ -16,6 +26,11 @@ export interface SavedScenarioRecord {
   workload: Required<WorkloadInput>;
   estimate: EstimateResponse;
   createdAt: string; // ISO-8601
+  updatedAt?: string;
+  configVersion?: string;
+  engineVersion?: string;
+  securityEvidence?: Partial<SecurityEvidenceInput>;
+  verdict?: EngineeringVerdictReport;
 }
 
 export interface SavedScenarioSummary {
@@ -105,6 +120,12 @@ async function ensureSchema(databaseUrl: string): Promise<void> {
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       )
     `;
+    // Non-destructive CloudWise 2.0 extensions for persisted verdicts & versions
+    await sql`ALTER TABLE scenarios ADD COLUMN IF NOT EXISTS config_version TEXT`;
+    await sql`ALTER TABLE scenarios ADD COLUMN IF NOT EXISTS engine_version TEXT`;
+    await sql`ALTER TABLE scenarios ADD COLUMN IF NOT EXISTS security_json JSONB`;
+    await sql`ALTER TABLE scenarios ADD COLUMN IF NOT EXISTS verdict_json JSONB`;
+    await sql`ALTER TABLE scenarios ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ`;
   })().catch((err) => {
     schemaPromise = null;
     schemaDatabaseUrl = null;
@@ -246,12 +267,18 @@ function assertDbOrFallbackAllowed(): string | null {
 export async function saveScenario(
   name: string,
   workload: Required<WorkloadInput>,
-  estimate: EstimateResponse
+  estimate: EstimateResponse,
+  securityEvidence?: Partial<SecurityEvidenceInput>
 ): Promise<SavedScenarioRecord> {
   const dbUrl = assertDbOrFallbackAllowed();
   const cleanName = name.trim() || "Untitled Workload";
   const id = generateScenarioId();
   const createdAt = new Date().toISOString();
+  const verdict = buildEngineeringVerdict(workload, {
+    scenarioId: id,
+    estimate,
+    securityEvidence,
+  });
 
   const record: SavedScenarioRecord = {
     id,
@@ -259,6 +286,11 @@ export async function saveScenario(
     workload,
     estimate,
     createdAt,
+    updatedAt: createdAt,
+    configVersion: CLOUDWISE_CONFIG_VERSION,
+    engineVersion: CLOUDWISE_ENGINE_VERSION,
+    securityEvidence,
+    verdict,
   };
 
   if (dbUrl) {
@@ -266,10 +298,21 @@ export async function saveScenario(
     const sql = neon(dbUrl);
     const workloadJson = JSON.stringify(workload);
     const estimateJson = JSON.stringify(estimate);
+    const securityJson = JSON.stringify(securityEvidence ?? null);
+    const verdictJson = JSON.stringify(verdict);
 
     await sql`
-      INSERT INTO scenarios (id, name, workload_json, estimate_json, created_at)
-      VALUES (${id}, ${cleanName}, ${workloadJson}::jsonb, ${estimateJson}::jsonb, ${createdAt}::timestamptz)
+      INSERT INTO scenarios (
+        id, name, workload_json, estimate_json,
+        config_version, engine_version, security_json, verdict_json,
+        created_at, updated_at
+      )
+      VALUES (
+        ${id}, ${cleanName}, ${workloadJson}::jsonb, ${estimateJson}::jsonb,
+        ${CLOUDWISE_CONFIG_VERSION}, ${CLOUDWISE_ENGINE_VERSION},
+        ${securityJson}::jsonb, ${verdictJson}::jsonb,
+        ${createdAt}::timestamptz, ${createdAt}::timestamptz
+      )
     `;
     return record;
   }
@@ -339,7 +382,7 @@ export async function getScenarioById(
     await ensureSchema(dbUrl);
     const sql = neon(dbUrl);
     const rows = (await sql`
-      SELECT id, name, workload_json, estimate_json, created_at
+      SELECT id, name, workload_json, estimate_json, config_version, engine_version, security_json, verdict_json, created_at, updated_at
       FROM scenarios
       WHERE id = ${cleanId}
       LIMIT 1
@@ -348,7 +391,12 @@ export async function getScenarioById(
       name: string;
       workload_json: unknown;
       estimate_json: unknown;
+      config_version?: string | null;
+      engine_version?: string | null;
+      security_json?: unknown;
+      verdict_json?: unknown;
       created_at: Date | string;
+      updated_at?: Date | string | null;
     }>;
 
     if (rows.length === 0) {
@@ -361,14 +409,72 @@ export async function getScenarioById(
       name: row.name,
       workload: parseJsonColumn<Required<WorkloadInput>>(row.workload_json),
       estimate: parseJsonColumn<EstimateResponse>(row.estimate_json),
+      configVersion: row.config_version ?? undefined,
+      engineVersion: row.engine_version ?? undefined,
+      securityEvidence: row.security_json
+        ? parseJsonColumn<Partial<SecurityEvidenceInput>>(row.security_json)
+        : undefined,
+      verdict: row.verdict_json
+        ? parseJsonColumn<EngineeringVerdictReport>(row.verdict_json)
+        : undefined,
       createdAt:
         row.created_at instanceof Date
           ? row.created_at.toISOString()
           : new Date(String(row.created_at)).toISOString(),
+      updatedAt: row.updated_at
+        ? row.updated_at instanceof Date
+          ? row.updated_at.toISOString()
+          : new Date(String(row.updated_at)).toISOString()
+        : undefined,
     };
   }
 
   const filePath = resolveFallbackFilePath();
   const store = await withFileLock(filePath, () => readFallbackStore(filePath));
   return store.get(cleanId) ?? null;
+}
+
+export async function getScenarioVerdictById(
+  id: string
+): Promise<{
+  scenarioId: string;
+  verdict: EngineeringVerdictReport;
+  outdated: boolean;
+} | null> {
+  const record = await getScenarioById(id);
+  if (!record) return null;
+
+  const currentFingerprint = computeWorkloadFingerprint(
+    record.workload,
+    record.securityEvidence
+  );
+
+  if (record.verdict) {
+    const outdated =
+      record.verdict.workloadFingerprint !== currentFingerprint ||
+      record.verdict.configVersion !== CLOUDWISE_CONFIG_VERSION ||
+      record.verdict.engineVersion !== CLOUDWISE_ENGINE_VERSION;
+
+    return {
+      scenarioId: record.id,
+      verdict: { ...record.verdict, outdated },
+      outdated,
+    };
+  }
+
+  const reconstructed = buildEngineeringVerdict(record.workload, {
+    scenarioId: record.id,
+    estimate: record.estimate,
+    securityEvidence: record.securityEvidence,
+  });
+  return {
+    scenarioId: record.id,
+    verdict: {
+      ...reconstructed,
+      outdated:
+        record.configVersion !== undefined &&
+        record.configVersion !== CLOUDWISE_CONFIG_VERSION,
+    },
+    outdated: false,
+  };
 }

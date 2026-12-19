@@ -107,8 +107,8 @@ If **800 ABES students** open and actively use CloudWise concurrently (for examp
 
 1. **Clone & install dependencies:**
    ```bash
-   git clone https://github.com/Shashwat-Rastogi/cloudwise.git
-   cd cloudwise
+   git clone https://github.com/Shashwat-Rastogi/cloud_wise.git
+   cd cloud_wise
    npm install
    ```
 
@@ -401,11 +401,20 @@ Converts a plain-English workload description into a structured `WorkloadInput` 
 
 ---
 
+#### 7. CloudWise 2.0 Engineering Intelligence Endpoints
+- **`POST /api/simulate`**: Runs Blast Lab 24-hour capacity simulation (`RPS = concurrent_users × active% × req_per_min / 60`) reusing the 70% target utilisation & 1-hour scale-up delay engine and comparing 4 provisioning strategies.
+- **`POST /api/decision-trace`**: Returns full Decision DNA rule trace (`S1–S3`, `D1–D4`), rejected alternatives, and counterfactual diff (`counterfactualPatch`).
+- **`POST /api/security-assessment`**: Evaluates 10 architectural security controls returning `PASS`, `NEEDS ATTENTION`, or `UNKNOWN` (missing evidence never passes).
+- **`POST /api/sensitivity-analysis`**: Runs single-variable FinOps sensitivity analysis & unit economics (`costPer1000RequestsInr`, efficiency indicators).
+- **`GET /api/scenario/[id]/verdict`**: Retrieves the stored reproducible CloudWise Engineering Verdict for scenario `[id]` with config/engine fingerprint & outdated detection.
+
+---
+
 ## 7. Important Links
 
 - **Live Demo URL:** `TBD — deploy on Vercel`
 - **`/health` Endpoint URL:** `TBD — <live-url>/health` (local: `http://localhost:3000/health`)
-- **GitHub Repository:** `https://github.com/Shashwat-Rastogi/cloudwise` *(repository placeholder until pushed)*
+- **GitHub Repository:** `https://github.com/Shashwat-Rastogi/cloud_wise`
 - **Demo Video Link:** `TBD`
 
 ---

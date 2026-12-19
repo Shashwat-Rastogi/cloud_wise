@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Activity,
@@ -30,6 +30,7 @@ import { normalizeWorkload, runEstimate } from "@/lib/cloudwise-engine";
 import { exportScenarioPdf } from "@/lib/pdf-export";
 import type { EstimateResponse, WorkloadInput } from "@/lib/types";
 import { AnimatedNumber, Reveal } from "@/components/MotionPrimitives";
+import { loadActiveWorkload, saveActiveWorkload } from "@/lib/workload-sync";
 
 export interface CloudWiseDashboardProps {
   initialWorkload?: WorkloadInput;
@@ -112,6 +113,17 @@ export default function CloudWiseDashboard({
 
   const [hasEdited, setHasEdited] = useState(false);
 
+  // Sync shared workload across CloudWise 2.0 modules on client mount
+  useEffect(() => {
+    if (scenarioId) {
+      saveActiveWorkload(workload, scenarioId);
+      return;
+    }
+    const stored = loadActiveWorkload();
+    setWorkload(stored);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scenarioId]);
+
   const estimate = useMemo<EstimateResponse>(() => {
     if (!hasEdited && initialEstimate) {
       return initialEstimate;
@@ -158,7 +170,11 @@ export default function CloudWiseDashboard({
     updater: (prev: Required<WorkloadInput>) => Required<WorkloadInput>
   ) => {
     setHasEdited(true);
-    setWorkload((prev) => updater(prev));
+    setWorkload((prev) => {
+      const next = updater(prev);
+      saveActiveWorkload(next, scenarioId);
+      return next;
+    });
   };
 
   const applyTemplate = (templateKey: string) => {
@@ -321,6 +337,7 @@ export default function CloudWiseDashboard({
         url: data.url ?? `/scenario/${data.id}`,
         name: data.name ?? workload.name,
       });
+      saveActiveWorkload(workload, data.id);
     } catch {
       setSaveError("Network error while saving scenario.");
     } finally {
@@ -996,14 +1013,23 @@ export default function CloudWiseDashboard({
               </ul>
             </div>
 
-            <Link
-              href="/how-we-decide"
-              className="group inline-flex shrink-0 items-center gap-2 rounded-full border border-[#F6F3ED]/20 bg-[#F6F3ED]/[0.06] px-4 py-2 font-mono text-[11px] font-medium uppercase tracking-wider text-[#F6F3ED] transition-all duration-200 hover:border-[#B97A58] hover:bg-[#B97A58]"
-            >
-              <Info className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>How We Decide</span>
-              <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-            </Link>
+            <div className="flex flex-wrap gap-2">
+              <Link
+                href={activeScenarioId ? `/verdict?scenario=${activeScenarioId}` : "/verdict"}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#B97A58] px-4 py-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#FBF9F5] transition-all duration-200 hover:bg-[#c58563]"
+              >
+                <span>Engineering Verdict</span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
+              <Link
+                href="/how-we-decide"
+                className="group inline-flex shrink-0 items-center gap-2 rounded-full border border-[#F6F3ED]/20 bg-[#F6F3ED]/[0.06] px-4 py-2 font-mono text-[11px] font-medium uppercase tracking-wider text-[#F6F3ED] transition-all duration-200 hover:border-[#A39BC8] hover:bg-[#F6F3ED]/[0.12]"
+              >
+                <Info className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>How We Decide</span>
+                <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+              </Link>
+            </div>
           </div>
         </section>
       </Reveal>
