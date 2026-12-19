@@ -169,6 +169,37 @@
   }
 }
 
+@keyframes cwOrbitCounter {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes cwBeaconPulse {
+  0%,
+  100% {
+    opacity: 0.2;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.45);
+  }
+}
+
+@keyframes cwContourDrift {
+  0%,
+  100% {
+    transform: translate3d(0px, 0px, 0);
+  }
+  50% {
+    transform: translate3d(6px, -4px, 0);
+  }
+}
+
 @keyframes cwEnginePulse {
   0%,
   100% {
@@ -204,8 +235,30 @@
 }
 
 .cw-orbit-slow {
-  transform-origin: 190px 135px;
+  transform-origin: 210px 146px;
   animation: cwOrbitSlow 54s linear infinite;
+}
+
+.cw-orbit-field-cw {
+  transform-box: view-box;
+  transform-origin: 720px 450px;
+  animation: cwOrbitSlow 92s linear infinite;
+}
+
+.cw-orbit-field-ccw {
+  transform-box: view-box;
+  transform-origin: 720px 450px;
+  animation: cwOrbitCounter 128s linear infinite;
+}
+
+.cw-beacon-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cwBeaconPulse 5.4s ease-in-out infinite;
+}
+
+.cw-contour-drift {
+  animation: cwContourDrift 18s ease-in-out infinite;
 }
 
 .cw-engine-pulse {
@@ -225,6 +278,10 @@
   .cw-signal-dash,
   .cw-float-slow,
   .cw-orbit-slow,
+  .cw-orbit-field-cw,
+  .cw-orbit-field-ccw,
+  .cw-beacon-pulse,
+  .cw-contour-drift,
   .cw-engine-pulse {
     animation: none !important;
   }

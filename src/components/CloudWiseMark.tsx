@@ -2,17 +2,20 @@ import React from "react";
 
 interface CloudWiseMarkProps {
   className?: string;
-  tone?: "dark" | "light";
+  tone?: "dark" | "light" | "observatory";
 }
 
 export function CloudWiseMark({
   className = "h-8 w-8",
   tone = "dark",
 }: CloudWiseMarkProps) {
-  const strokeMain = tone === "dark" ? "#202332" : "#F6F3ED";
-  const nodeAccent = "#B97A58";
-  const nodeSecondary = "#A39BC8";
-  const fillInner = tone === "dark" ? "#FBF9F5" : "#282C3E";
+  const isObs = tone === "observatory";
+  const strokeMain = isObs ? "#F4F0E7" : tone === "dark" ? "#202332" : "#F6F3ED";
+  const nodeAccent = isObs ? "#D9EF79" : "#B97A58";
+  const nodeSecondary = isObs ? "#A99AFF" : "#A39BC8";
+  const nodeTertiary = isObs ? "#FF806D" : "#91A697";
+  const fillInner = isObs ? "#1B2235" : tone === "dark" ? "#FBF9F5" : "#282C3E";
+  const borderStroke = isObs ? "#293148" : strokeMain;
 
   return (
     <svg
@@ -29,8 +32,8 @@ export function CloudWiseMark({
         height="33"
         rx="8"
         fill={fillInner}
-        stroke={strokeMain}
-        strokeOpacity={tone === "dark" ? 0.16 : 0.22}
+        stroke={borderStroke}
+        strokeOpacity={isObs ? 1 : tone === "dark" ? 0.16 : 0.22}
         strokeWidth="1.2"
       />
       {/* Interconnected architectural topology */}
@@ -50,7 +53,7 @@ export function CloudWiseMark({
       />
       <circle cx="18" cy="15" r="2" fill={nodeAccent} />
       <circle cx="13" cy="18.5" r="1.5" fill={nodeSecondary} />
-      <circle cx="23" cy="18.5" r="1.5" fill="#91A697" />
+      <circle cx="23" cy="18.5" r="1.5" fill={nodeTertiary} />
     </svg>
   );
 }
