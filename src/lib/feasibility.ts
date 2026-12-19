@@ -25,7 +25,7 @@ export interface RecommendationVsCostComparison {
 }
 
 export const SLA_BREACH_DISCLAIMER =
-  "This simulation identifies hours where active instance capacity is below calculated required capacity. It does not independently establish actual service latency, request failure, or availability.";
+  "This simulation flags hours where active instance capacity is below calculated required capacity. It is a modelled capacity shortfall, not direct evidence of actual latency, failed requests, downtime, or availability SLA violation.";
 
 export function assessOptionFeasibility(
   option: CostOptionBreakdown,

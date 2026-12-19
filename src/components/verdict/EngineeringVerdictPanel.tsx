@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import type { EngineeringVerdictReport } from "@/lib/intelligence-types";
 import { exportEngineeringVerdictPdf } from "@/lib/pdf-export";
+import { SLA_BREACH_DISCLAIMER } from "@/lib/feasibility";
 
 interface EngineeringVerdictPanelProps {
   verdict: EngineeringVerdictReport;
@@ -247,33 +248,83 @@ export function EngineeringVerdictPanel({
           <dl className="mt-4 grid grid-cols-2 gap-3 font-mono text-xs tabular-nums">
             <div className="rounded-xl border border-[#E7E4DE] bg-[#F6F3ED] p-3">
               <dt className="text-[10px] uppercase text-[#747783]">
-                Peak Instances
+                Peak Req / Eff. Cap
               </dt>
               <dd className="mt-1 text-base font-bold text-[#202332]">
-                {capacityVerdict.peakRequiredInstances} (
+                {capacityVerdict.peakRequiredInstances} inst (
                 {capacityVerdict.totalPeakCapacityRps} req/s)
               </dd>
             </div>
             <div className="rounded-xl border border-[#E7E4DE] bg-[#F6F3ED] p-3">
               <dt className="text-[10px] uppercase text-[#747783]">
-                Highest Deficit
+                Highest Deficit &amp; Breach Hrs
               </dt>
               <dd className="mt-1 text-base font-bold text-[#B97A58]">
-                {capacityVerdict.highestCapacityDeficitRps} req/s
+                {capacityVerdict.highestCapacityDeficitRps} req/s ·{" "}
+                {capacityVerdict.slaBreachHours.length} hr(s)
               </dd>
             </div>
           </dl>
+
+          {(() => {
+            const worstHour =
+              capacityVerdict.mostProblematicHour !== null
+                ? verdict.blastLab.hourly[capacityVerdict.mostProblematicHour]
+                : verdict.blastLab.hourly.reduce(
+                    (w, r) => (r.offeredRps > w.offeredRps ? r : w),
+                    verdict.blastLab.hourly[0]
+                  );
+            if (!worstHour) return null;
+            return (
+              <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 rounded-xl border border-[#E7E4DE] bg-[#F6F3ED]/70 px-3 py-2 font-mono text-[10.5px] tabular-nums text-[#747783] sm:grid-cols-3">
+                <span>
+                  Worst Hour:{" "}
+                  <strong className="text-[#202332]">
+                    {String(worstHour.hour).padStart(2, "0")}:00
+                  </strong>
+                </span>
+                <span>
+                  Req / Active:{" "}
+                  <strong className="text-[#202332]">
+                    {worstHour.requiredInstances} / {worstHour.activeInstances}
+                  </strong>
+                </span>
+                <span>
+                  Pending (+1h):{" "}
+                  <strong className="text-[#B97A58]">
+                    {worstHour.pendingInstances}
+                  </strong>
+                </span>
+                <span>
+                  Eff. Cap:{" "}
+                  <strong className="text-[#202332]">
+                    {worstHour.availableCapacityRps} req/s
+                  </strong>
+                </span>
+                <span>
+                  Req RPS:{" "}
+                  <strong className="text-[#202332]">
+                    {worstHour.offeredRps} req/s
+                  </strong>
+                </span>
+                <span>
+                  Deficit:{" "}
+                  <strong className="text-[#B97A58]">
+                    {worstHour.capacityDeficitRps} req/s (
+                    {worstHour.capacityDeficitPercent}%)
+                  </strong>
+                </span>
+              </div>
+            );
+          })()}
 
           <div className="mt-3 space-y-2 text-xs leading-relaxed text-[#747783]">
             <p className="rounded-xl border border-[#B97A58]/40 bg-[#B97A58]/10 p-3 text-[#202332]">
               {capacityVerdict.mostProblematicHourExplanation}
             </p>
             <p className="rounded-lg border border-[#E7E4DE] bg-[#F6F3ED] px-3 py-2 text-[11px] text-[#747783]">
-              <strong>Simulated Capacity-Related SLA Breach Note:</strong> This
-              simulation identifies hours where active instance capacity is
-              below calculated required capacity. It does not independently
-              establish actual service latency, request failure, or
-              availability.
+              <strong>SIMULATED CAPACITY-RELATED SLA BREACH:</strong>{" "}
+              {SLA_BREACH_DISCLAIMER}
             </p>
             <p>{capacityVerdict.pendingActivationNote}</p>
             <p>{capacityVerdict.bufferEffectivenessNote}</p>

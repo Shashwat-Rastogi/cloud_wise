@@ -16,8 +16,8 @@ export default function HomePage() {
             </h1>
             <p className="mt-2.5 max-w-2xl text-sm leading-relaxed text-[#747783]">
               Model your 24-hour traffic curve, compare 30-day ABES Cloud vs
-              On-Premise TCO, simulate 1-hour elasticity SLA breaches, and export
-              scenario reports.
+              48-Month On-Premise TCO, inspect simulated capacity-related SLA
+              breaches, and export scenario reports.
             </p>
           </div>
           <div className="flex items-center gap-2 rounded-full border border-[#E7E4DE] bg-[#FBF9F5] px-3.5 py-1.5 font-mono text-[11px] text-[#747783]">

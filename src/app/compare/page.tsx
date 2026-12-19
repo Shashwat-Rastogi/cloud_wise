@@ -21,6 +21,7 @@ import type {
   WorkloadInput,
 } from "@/lib/types";
 import { Reveal } from "@/components/MotionPrimitives";
+import { SLA_BREACH_DISCLAIMER } from "@/lib/feasibility";
 
 interface SavedScenarioSummary {
   id: string;
@@ -606,10 +607,10 @@ function CompareContent({
               </div>
             </div>
 
-            {/* 5. SLA Breach Hours */}
+            {/* 5. Simulated Capacity-Related SLA Breach Hours */}
             <div className="cw-card rounded-2xl p-5">
               <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#747783]">
-                SLA Breach Hours
+                Simulated Capacity-Related SLA Breach Hours
               </p>
               <div className="mt-2.5 flex items-baseline justify-between gap-2 font-mono text-xs font-semibold tabular-nums">
                 <span className="text-[#5F578A]">A: {breachA} hr(s)</span>
@@ -663,6 +664,12 @@ function CompareContent({
               </div>
             </div>
           </div>
+          <p className="rounded-xl border border-[#E7E4DE] bg-[#FBF9F5] px-4 py-2.5 text-[11px] leading-relaxed text-[#747783]">
+            <strong className="text-[#202332]">
+              SIMULATED CAPACITY-RELATED SLA BREACH:
+            </strong>{" "}
+            {SLA_BREACH_DISCLAIMER}
+          </p>
         </section>
       </Reveal>
 
@@ -793,7 +800,7 @@ function CompareContent({
                       hrs/day
                     </p>
                     <p className="text-[#747783]">
-                      SLA Breaches:{" "}
+                      Simulated Capacity-Related SLA Breaches:{" "}
                       <strong className="text-[#202332]">
                         {record.estimate.elasticity.totalSlaBreachHours} hr(s)
                       </strong>

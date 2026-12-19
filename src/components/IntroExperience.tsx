@@ -57,18 +57,18 @@ const OUTER_NODES: TopologyNodeMeta[] = [
     y: 204,
     title: "1-Hour Scale-Up Simulator",
     description:
-      "Evaluates 70% utilisation sizing, boot-lag SLA breach hours & peak waste.",
+      "Evaluates 70% target utilisation sizing, simulated capacity-related SLA breach hours & peak waste.",
   },
   {
     id: "tco",
-    label: "48M TCO",
+    label: "48-MONTH TCO",
     tag: "HORIZON",
     accent: "#A39BC8",
     x: 308,
     y: 204,
     title: "48-Month Break-Even",
     description:
-      "Projects cumulative Cloud OpEx against amortized On-Premise CapEx & upkeep.",
+      "Projects 48-month Cloud OpEx against ₹2,40,000 On-Premise CapEx (36-mo amortisation) & ₹3,000/mo upkeep.",
   },
 ];
 
@@ -324,7 +324,7 @@ export function IntroExperience() {
                 viewBox="0 0 380 270"
                 className="h-auto w-full select-none"
                 role="img"
-                aria-label="Interactive cloud infrastructure decision topology linking Workload, Rate Card, Elasticity, and 48M TCO to the central Engine"
+                aria-label="Interactive cloud infrastructure decision topology linking Workload, Rate Card, Elasticity, and 48-MONTH TCO to the central Engine"
               >
                 {/* Slow orbital outer coordinate ring */}
                 <circle
@@ -557,7 +557,7 @@ export function IntroExperience() {
         className="cw-animate-fade-in relative z-10 mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 border-t border-[#F6F3ED]/12 pt-4 font-mono text-[11px] uppercase tracking-[0.12em] text-[#F6F3ED]/60"
         style={{ animationDelay: "440ms" }}
       >
-        <span>UTILISATION 70% / MIN NODES 01 / SCALE DELAY 01 HR</span>
+        <span>70% TARGET UTILISATION / MIN NODES 01 / SCALE DELAY 01 HR</span>
         <span className="ml-auto text-[#F6F3ED]/50">
           PRESS ESC TO ENTER
         </span>

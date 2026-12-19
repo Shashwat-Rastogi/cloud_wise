@@ -615,7 +615,7 @@ export function BlastLabPanel({
               </span>
               {activeHourPoint.slaBreach ? (
                 <span className="inline-flex items-center gap-1 rounded-full bg-[#B97A58]/18 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#8E5132]">
-                  <AlertTriangle className="h-3 w-3" /> SIMULATED SLA BREACH
+                  <AlertTriangle className="h-3 w-3" /> SIMULATED CAPACITY-RELATED SLA BREACH
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1 rounded-full bg-[#91A697]/22 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#2F4A36]">
@@ -709,7 +709,7 @@ export function BlastLabPanel({
                 <th className="px-5 py-3 text-right">Monthly Cost</th>
                 <th className="px-5 py-3 text-right">Peak 70% Cap</th>
                 <th className="px-5 py-3 text-right">Over-Prov / Overhead</th>
-                <th className="px-5 py-3 text-right">SLA Breach Hrs</th>
+                <th className="px-5 py-3 text-right">Sim. SLA Breach Hrs</th>
                 <th className="px-5 py-3">Engineering Notes</th>
               </tr>
             </thead>

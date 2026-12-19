@@ -250,6 +250,8 @@ describe("CloudWise Gate 1 Black-Box Acceptance Suite", () => {
     expect(capturedPdfText.length).toBeGreaterThan(10);
     expect(capturedPdfText.some((s) => s.includes("CloudWise - ABES Cloud Scenario Report"))).toBe(true);
     expect(capturedPdfText.some((s) => s.includes("INR "))).toBe(true);
+    expect(capturedPdfText.some((s) => s.includes("SIMULATED CAPACITY-RELATED SLA BREACH"))).toBe(true);
+    expect(capturedPdfText.some((s) => s.includes("70% target"))).toBe(true);
 
     // Ensure every text call passed to jsPDF has zero forbidden Unicode glyphs
     for (const s of capturedPdfText) {

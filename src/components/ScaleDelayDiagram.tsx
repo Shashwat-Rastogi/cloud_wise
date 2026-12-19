@@ -156,23 +156,41 @@ export function ScaleDelayDiagram() {
       </div>
 
       {/* Active step explanation */}
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#E7E4DE] bg-[#FBF9F5] px-3 py-2 text-xs">
-        <div>
-          <span
-            className={`font-mono text-[10px] font-semibold uppercase tracking-wider ${
-              isBreach ? "text-[#B97A58]" : "text-[#3D5A45]"
-            }`}
-          >
-            {current.hour} ·{" "}
-            {bufferEnabled && current.hour === "09:00"
-              ? "2 Active vs 3 Needed (Gap Halved)"
-              : current.status}
-          </span>
-          <p className="mt-0.5 text-[11px] leading-relaxed text-[#747783]">
-            {current.detail}
-          </p>
-        </div>
-      </div>
+      {(() => {
+        const pendingCount = Math.max(0, current.needed - activeCount);
+        const effCapacity = activeCount * 140;
+        const deficitRps = Math.max(0, current.rps - effCapacity);
+        const deficitPct =
+          current.rps > 0 ? Math.round((deficitRps / current.rps) * 100) : 0;
+
+        return (
+          <div className="mt-3 space-y-2 rounded-lg border border-[#E7E4DE] bg-[#FBF9F5] px-3 py-2.5 text-xs">
+            <div>
+              <span
+                className={`font-mono text-[10px] font-semibold uppercase tracking-wider ${
+                  isBreach ? "text-[#B97A58]" : "text-[#3D5A45]"
+                }`}
+              >
+                {current.hour} ·{" "}
+                {bufferEnabled && current.hour === "09:00"
+                  ? "SIMULATED CAPACITY-RELATED SLA BREACH (2 Active vs 3 Needed)"
+                  : current.status}
+              </span>
+              <p className="mt-0.5 text-[11px] leading-relaxed text-[#747783]">
+                {current.detail}
+              </p>
+            </div>
+            <div className="grid grid-cols-2 gap-1.5 border-t border-[#E7E4DE]/80 pt-2 font-mono text-[10px] tabular-nums text-[#747783] sm:grid-cols-3">
+              <span>Req / Active: <strong className="text-[#202332]">{current.needed} / {activeCount}</strong></span>
+              <span>Pending (+1h): <strong className="text-[#B97A58]">{pendingCount}</strong></span>
+              <span>Eff. Cap (70%): <strong className="text-[#202332]">{effCapacity} req/s</strong></span>
+              <span>Req RPS: <strong className="text-[#202332]">{current.rps} req/s</strong></span>
+              <span>Deficit: <strong className={deficitRps > 0 ? "text-[#B97A58]" : "text-[#3D5A45]"}>{deficitRps > 0 ? `-${deficitRps} req/s (${deficitPct}%)` : "0 (0%)"}</strong></span>
+              <span>Breach Hrs: <strong className="text-[#202332]">{TIMELINE_STEPS.filter((s) => (bufferEnabled ? s.activeNoBuffer + 1 : s.activeNoBuffer) < s.needed).length}</strong></span>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }

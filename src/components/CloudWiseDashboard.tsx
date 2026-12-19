@@ -1050,12 +1050,21 @@ export default function CloudWiseDashboard({
               </div>
 
               {!feasibility.sameOption && (
-                <p className="rounded-xl border border-[#B97A58]/40 bg-[#B97A58]/10 px-3.5 py-2 text-xs text-[#F6F3ED]/90">
-                  <strong className="font-mono text-[10px] uppercase tracking-wider text-[#B97A58]">
-                    Why Recommended ≠ Lowest Cost:{" "}
-                  </strong>
-                  {feasibility.whyRecommendedOverCheapest}
-                </p>
+                <div className="space-y-1 rounded-xl border border-[#B97A58]/40 bg-[#B97A58]/10 px-3.5 py-2.5 text-xs text-[#F6F3ED]/90">
+                  <p>
+                    <strong className="font-mono text-[10px] uppercase tracking-wider text-[#B97A58]">
+                      Why Recommended ≠ Lowest Cost:{" "}
+                    </strong>
+                    {feasibility.whyRecommendedOverCheapest}
+                  </p>
+                  <p className="text-[11px] text-[#F6F3ED]/75">
+                    <span className="font-mono text-[10px] uppercase tracking-wider text-[#91A697]">
+                      Trade-off:{" "}
+                    </span>
+                    {feasibility.functionalTradeOffs[1]}{" "}
+                    {feasibility.operationalDifferences[0]}
+                  </p>
+                </div>
               )}
 
               <ul className="space-y-1.5 pt-1 text-sm text-[#F6F3ED]/80">
@@ -1529,7 +1538,7 @@ export default function CloudWiseDashboard({
                           r={row.slaBreach ? 4 : 2.5}
                           fill={row.slaBreach ? "#B97A58" : "#5F578A"}
                         >
-                          <title>{`Hour ${row.hour}: Needed ${row.neededInstances}, Active ${row.activeInstances}, RPS ${row.rps}${row.slaBreach ? ` (SLA Breach: ${row.unservedRps} unserved req/s)` : ""}`}</title>
+                          <title>{`Hour ${row.hour}: Req ${row.neededInstances}, Active ${row.activeInstances}, Pending ${Math.max(0, row.neededInstances - row.activeInstances)}, Eff Cap ${Math.round(row.activeInstances * estimate.elasticity.effectiveCapacityPerInstance)} req/s, Req RPS ${row.rps}${row.slaBreach ? ` (SIMULATED CAPACITY-RELATED SLA BREACH: -${row.unservedRps} req/s / ${row.rps > 0 ? Math.round((row.unservedRps / row.rps) * 100) : 0}% deficit)` : ""}`}</title>
                         </circle>
                         <circle
                           cx={toX(row.hour)}
@@ -1558,38 +1567,46 @@ export default function CloudWiseDashboard({
             {/* Compact Hourly Detail Strip */}
             <div className="mt-4">
               <p className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#747783]">
-                Hourly Simulation Detail (Breach &amp; Unserved RPS Strip)
+                Hourly Simulation Detail (Req/Active, Pending, Eff. 70% Cap, Deficit &amp; Breach)
               </p>
-              <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-6 md:grid-cols-8">
-                {estimate.elasticity.hourly.map((row) => (
-                  <div
-                    key={row.hour}
-                    className={`rounded-lg border px-2 py-1.5 font-mono text-[10px] tabular-nums transition-colors ${
-                      row.slaBreach
-                        ? "border-[#B97A58]/70 bg-[#B97A58]/12 text-[#202332]"
-                        : "border-[#E7E4DE] bg-[#F6F3ED]/80 text-[#202332]"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between font-semibold">
-                      <span>{String(row.hour).padStart(2, "0")}:00</span>
-                      <span>
-                        {row.activeInstances}/{row.neededInstances}
-                      </span>
-                    </div>
-                    <div className="text-[10px] text-[#747783]">
-                      {row.rps} req/s
-                    </div>
-                    {row.slaBreach ? (
-                      <div className="mt-0.5 font-semibold text-[#B97A58]">
-                        -{row.unservedRps} req/s
+              <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6 md:grid-cols-8">
+                {estimate.elasticity.hourly.map((row) => {
+                  const pending = Math.max(0, row.neededInstances - row.activeInstances);
+                  const effCap = Math.round(
+                    row.activeInstances * estimate.elasticity.effectiveCapacityPerInstance
+                  );
+                  const deficitPct =
+                    row.rps > 0 ? Math.round((row.unservedRps / row.rps) * 100) : 0;
+                  return (
+                    <div
+                      key={row.hour}
+                      className={`rounded-lg border px-2 py-1.5 font-mono text-[10px] tabular-nums transition-colors ${
+                        row.slaBreach
+                          ? "border-[#B97A58]/70 bg-[#B97A58]/12 text-[#202332]"
+                          : "border-[#E7E4DE] bg-[#F6F3ED]/80 text-[#202332]"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between font-semibold">
+                        <span>{String(row.hour).padStart(2, "0")}:00</span>
+                        <span>
+                          {row.activeInstances}/{row.neededInstances}
+                        </span>
                       </div>
-                    ) : (
-                      <div className="mt-0.5 text-[10px] text-[#3D5A45]">
-                        SLA OK
+                      <div className="text-[9.5px] text-[#747783]">
+                        {row.rps} / {effCap} rps
                       </div>
-                    )}
-                  </div>
-                ))}
+                      {row.slaBreach ? (
+                        <div className="mt-0.5 text-[9.5px] font-semibold text-[#B97A58]">
+                          +{pending} pend · -{deficitPct}%
+                        </div>
+                      ) : (
+                        <div className="mt-0.5 text-[9.5px] text-[#3D5A45]">
+                          No breach
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             </div>
 

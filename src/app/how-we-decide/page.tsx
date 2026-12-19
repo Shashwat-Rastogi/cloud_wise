@@ -7,6 +7,7 @@ import {
 } from "@/config/cloudwise";
 import { ScaleDelayDiagram } from "@/components/ScaleDelayDiagram";
 import { Reveal } from "@/components/MotionPrimitives";
+import { SLA_BREACH_DISCLAIMER } from "@/lib/feasibility";
 
 function formatInr(amount: number): string {
   return `₹${new Intl.NumberFormat("en-IN", {
@@ -101,9 +102,9 @@ export default function HowWeDecidePage() {
             How We Decide
           </h1>
           <p className="mt-3 text-sm leading-relaxed text-[#747783] sm:text-base">
-            Every recommendation, instance count, SLA breach flag, and rupee
-            estimate in {STUDENT_META.appName} comes directly from deterministic
-            rules and{" "}
+            Every recommendation, instance count, simulated capacity-related SLA
+            breach flag, and rupee estimate in {STUDENT_META.appName} comes directly
+            from deterministic rules and{" "}
             <code className="rounded border border-[#E7E4DE] bg-[#FBF9F5] px-1.5 py-0.5 font-mono text-xs font-medium text-[#202332]">
               src/config/cloudwise.ts
             </code>{" "}
@@ -311,8 +312,7 @@ export default function HowWeDecidePage() {
                     className="h-4 w-4 text-[#B97A58]"
                     aria-hidden="true"
                   />
-                  {SYSTEM_PARAMS.scaleUpDelayHours}-Hour Scale-Up Delay &amp; SLA
-                  Breaches
+                  {SYSTEM_PARAMS.scaleUpDelayHours}-Hour Scale-Up Delay &amp; Simulated Capacity-Related SLA Breaches
                 </span>
                 <span className="font-mono text-[10px] text-[#747783]">
                   EQ. 02
@@ -334,13 +334,19 @@ export default function HowWeDecidePage() {
                 <code className="font-mono text-[#202332]">
                   active(h) &lt; needed(h)
                 </code>{" "}
-                triggers an{" "}
-                <span className="font-semibold text-[#B97A58]">SLA breach</span>
+                triggers a{" "}
+                <span className="font-semibold text-[#B97A58]">
+                  SIMULATED CAPACITY-RELATED SLA BREACH
+                </span>
                 .
               </p>
 
               {/* Animated 4-hour delay timeline diagram */}
               <ScaleDelayDiagram />
+
+              <p className="mt-3 rounded-lg border border-[#E7E4DE] bg-[#F6F3ED] px-3 py-2 text-[11px] leading-relaxed text-[#747783]">
+                {SLA_BREACH_DISCLAIMER}
+              </p>
 
               {/* Distinct Proactive +1 Standby Buffer callout */}
               <div className="mt-4 flex items-start gap-3 rounded-xl border border-[#91A697]/60 bg-[#91A697]/12 px-4 py-3">

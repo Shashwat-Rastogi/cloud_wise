@@ -1,5 +1,6 @@
 import { jsPDF } from "jspdf";
 import { STUDENT_META } from "@/config/cloudwise";
+import { SLA_BREACH_DISCLAIMER } from "@/lib/feasibility";
 import type { EngineeringVerdictReport } from "@/lib/intelligence-types";
 import type { EstimateResponse } from "@/lib/types";
 
@@ -249,7 +250,7 @@ export function exportScenarioPdf(
   y += 3;
 
   // 5. Elasticity Summary
-  drawSectionTitle("4. 24-Hour Elasticity & SLA Simulation");
+  drawSectionTitle("4. 24-Hour Elasticity & Simulated Capacity-Related SLA Analysis");
   const { elasticity } = estimate;
   const savingsLine =
     elasticity.moneySavedPerMonth >= 0
@@ -258,16 +259,30 @@ export function exportScenarioPdf(
 
   const breachStr =
     elasticity.slaBreachHours.length === 0
-      ? "None (0 SLA breach hours)"
+      ? "None (0 simulated capacity-related SLA breach hours)"
       : elasticity.slaBreachHours
           .map((h) => `${String(h).padStart(2, "0")}:00`)
           .join(", ");
 
+  const peakDeficitRow = elasticity.hourly.reduce(
+    (worst, r) => (r.unservedRps > worst.unservedRps ? r : worst),
+    elasticity.hourly[0]
+  );
+  const peakDeficitPct =
+    peakDeficitRow && peakDeficitRow.rps > 0
+      ? Math.round((peakDeficitRow.unservedRps / peakDeficitRow.rps) * 100)
+      : 0;
+  const peakEffCap = Math.round(
+    (peakDeficitRow?.activeInstances ?? 0) * elasticity.effectiveCapacityPerInstance
+  );
+
   const elasticityLines = [
-    `VM Tier Simulated: ${elasticity.instanceLabel} (Effective 70% cap: ${elasticity.effectiveCapacityPerInstance} req/s)`,
+    `VM Tier Simulated: ${elasticity.instanceLabel} (Effective 70% target cap: ${elasticity.effectiveCapacityPerInstance} req/s per instance)`,
     `Daily Instance-Hours: ${elasticity.totalDynamicInstanceHours} dynamic vs ${elasticity.totalFixedInstanceHours} fixed-peak (${elasticity.fixedPeakInstances} peak instances)`,
     `Over-Provisioning Waste Avoided: ${elasticity.overProvisioningWastePercent}% | ${savingsLine}`,
-    `SLA Breach Hours (1-hr scale-up delay): ${breachStr}`,
+    `Simulated Capacity-Related SLA Breach Hours (1-hr scale-up delay): ${breachStr}`,
+    `Worst Hour Detail: Req ${peakDeficitRow?.neededInstances ?? 0}, Active ${peakDeficitRow?.activeInstances ?? 0}, Pending ${Math.max(0, (peakDeficitRow?.neededInstances ?? 0) - (peakDeficitRow?.activeInstances ?? 0))}, Eff Cap ${peakEffCap} req/s vs Req ${peakDeficitRow?.rps ?? 0} req/s (Deficit ${peakDeficitRow?.unservedRps ?? 0} req/s / ${peakDeficitPct}%)`,
+    `Note (SIMULATED CAPACITY-RELATED SLA BREACH): ${SLA_BREACH_DISCLAIMER}`,
   ];
 
   doc.setFont("helvetica", "normal");
@@ -454,12 +469,21 @@ export function exportEngineeringVerdictPdf(
   // 3. Capacity Analysis
   drawHeading("3", "Capacity & Elasticity Analysis (Blast Lab)");
   const { capacityVerdict } = verdict;
+  const worstHour =
+    capacityVerdict.mostProblematicHour !== null
+      ? verdict.blastLab.hourly[capacityVerdict.mostProblematicHour]
+      : verdict.blastLab.hourly.reduce(
+          (w, r) => (r.offeredRps > w.offeredRps ? r : w),
+          verdict.blastLab.hourly[0]
+        );
   writeWrappedBullets([
-    `Peak Required Instances: ${capacityVerdict.peakRequiredInstances} | Effective Unit Capacity: ${capacityVerdict.effectiveCapacityPerInstanceRps} req/s (Total Peak Capacity: ${capacityVerdict.totalPeakCapacityRps} req/s)`,
-    `Highest Capacity Deficit: ${capacityVerdict.highestCapacityDeficitRps} req/s | Simulated Capacity-Related SLA Breach Hours: ${capacityVerdict.slaBreachHours.length === 0 ? "0 hrs" : capacityVerdict.slaBreachHours.map((h) => `${String(h).padStart(2, "0")}:00`).join(", ")}`,
+    `Peak Required Instances: ${capacityVerdict.peakRequiredInstances} | Effective 70% Unit Capacity: ${capacityVerdict.effectiveCapacityPerInstanceRps} req/s (Total Peak Capacity: ${capacityVerdict.totalPeakCapacityRps} req/s)`,
+    `Worst Hour (${String(worstHour?.hour ?? 0).padStart(2, "0")}:00): Req ${worstHour?.requiredInstances ?? 0}, Active ${worstHour?.activeInstances ?? 0}, Pending ${worstHour?.pendingInstances ?? 0}, Eff Cap ${worstHour?.availableCapacityRps ?? 0} req/s, Req RPS ${worstHour?.offeredRps ?? 0} req/s, Deficit ${worstHour?.capacityDeficitRps ?? 0} req/s (${worstHour?.capacityDeficitPercent ?? 0}%)`,
+    `Simulated Capacity-Related SLA Breach Hours: ${capacityVerdict.slaBreachHours.length === 0 ? "0 hrs" : capacityVerdict.slaBreachHours.map((h) => `${String(h).padStart(2, "0")}:00`).join(", ")}`,
     `Most Problematic Hour: ${capacityVerdict.mostProblematicHourExplanation}`,
     `Pending Activation Rule: ${capacityVerdict.pendingActivationNote}`,
     `Fixed-Peak Waste Avoided: ${capacityVerdict.overProvisioningWastePercent}% | ${capacityVerdict.bufferEffectivenessNote}`,
+    `Note (SIMULATED CAPACITY-RELATED SLA BREACH): ${SLA_BREACH_DISCLAIMER}`,
   ]);
 
   // 4. Cost Analysis
