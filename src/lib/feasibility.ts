@@ -57,7 +57,7 @@ export function assessOptionFeasibility(
   if (workload.needsOsControl) {
     if (option.category === "PaaS" || option.category === "SaaS") {
       reasons.push(
-        "Requires OS-level/root control (Rule S1); managed PaaS/SaaS restricts OS access."
+        "Requires OS-level and root control; managed PaaS and SaaS restrict OS access."
       );
     }
   }
@@ -65,7 +65,7 @@ export function assessOptionFeasibility(
   if (workload.dataMustStayOnCampus) {
     if (option.category !== "On-Premise") {
       reasons.push(
-        "Campus-only data residency (dataMustStayOnCampus = true) excludes pure external cloud hosting unless deployed as Private or Hybrid."
+        "Campus-only data residency excludes pure external cloud hosting unless paired in Private or Hybrid infrastructure."
       );
     }
   }
@@ -120,13 +120,13 @@ export function compareRecommendedVsLowestFeasible(
 
   let whyRecommendedOverCheapest = "";
   if (sameOption) {
-    whyRecommendedOverCheapest = `${recommendation.serviceModel} on ${recommendation.deploymentModel} Cloud aligns directly with the lowest-cost feasible rate-card option (${lowOption.label} at ₹${lowOption.totalMonthlyCost.toLocaleString("en-IN")}/mo).`;
+    whyRecommendedOverCheapest = `${recommendation.serviceModel} on ${recommendation.deploymentModel} Cloud aligns directly with the lowest-cost feasible option (${lowOption.label} at ₹${lowOption.totalMonthlyCost.toLocaleString("en-IN")}/mo).`;
   } else if (recommendation.serviceModel === "PaaS" && lowOption.category === "IaaS On-Demand") {
-    whyRecommendedOverCheapest = `CloudWise recommends PaaS + ${recommendation.deploymentModel} Cloud even though ${lowOption.label} costs ₹${Math.abs(diffInr).toLocaleString("en-IN")}/mo (${Math.abs(diffPercent)}%) less: no OS-level control was requested (Rule S3), so managed PaaS removes OS patching, load-balancer wiring, and VM administration overhead.`;
+    whyRecommendedOverCheapest = `No OS-level control was requested, so managed PaaS is recommended to eliminate VM patching and scaling setup. Although ${lowOption.label} costs ₹${Math.abs(diffInr).toLocaleString("en-IN")}/mo (${Math.abs(diffPercent)}%) less, it requires tenant-managed operating systems.`;
   } else if (recommendation.deploymentModel === "Hybrid") {
-    whyRecommendedOverCheapest = `Campus residency requires keeping authoritative storage inside private infrastructure (Rule D1), whereas external public tiers alone violate dataMustStayOnCampus. On-Premise (${lowOption.label}) satisfies hard residency, while Hybrid pairs campus data locality with cloud burst elasticity.`;
+    whyRecommendedOverCheapest = `Strict campus data residency requires keeping core storage on private campus hardware while overflowing spikes to cloud. Pure on-premise costs less initially, but Hybrid prevents peak traffic throttling above 280 req/s.`;
   } else {
-    whyRecommendedOverCheapest = `Recommended architecture (${recommendation.serviceModel} + ${recommendation.deploymentModel}) prioritizes architectural constraints (${recommendation.reasons[0] ?? "rule policy"}), resulting in a ₹${diffInr.toLocaleString("en-IN")}/mo (${diffPercent >= 0 ? "+" : ""}${diffPercent}%) variance versus ${lowOption.label}.`;
+    whyRecommendedOverCheapest = `Recommended architecture (${recommendation.serviceModel} on ${recommendation.deploymentModel} Cloud) satisfies your operational requirements, resulting in a ₹${Math.abs(diffInr).toLocaleString("en-IN")}/mo (${Math.abs(diffPercent)}%) difference versus ${lowOption.label}.`;
   }
 
   const functionalTradeOffs = [
@@ -136,7 +136,7 @@ export function compareRecommendedVsLowestFeasible(
     recommendation.serviceModel === "PaaS"
       ? "PaaS trades raw root OS access for managed runtime auto-scaling (150 req/s per ₹6/hr instance)."
       : recommendation.serviceModel === "IaaS"
-        ? `IaaS preserves root OS/kernel control (Rule S1) while requiring tenant-side OS patching & monitoring.`
+        ? "IaaS preserves root OS and kernel control while requiring tenant-side OS patching & monitoring."
         : "SaaS trades deployment customization for turnkey per-user billing (₹150/user/month).",
   ];
 

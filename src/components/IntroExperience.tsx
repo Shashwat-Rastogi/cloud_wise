@@ -128,7 +128,7 @@ const ENGINE_META: TopologyNodeMeta = {
   y: ENGINE_POS.y,
   title: "Deterministic Decision Core",
   description:
-    "Applies rules S1–S3 and D1–D4 from config with zero black-box weights.",
+    "Evaluates OS control, traffic peak, user scale & campus residency constraints with transparent deterministic logic.",
   signalPath: "",
 };
 
@@ -598,7 +598,7 @@ export function IntroExperience() {
                     fill="#D9EF79"
                     fontFamily="monospace"
                   >
-                    S1–S3 · D1–D4
+                    DECISION CORE
                   </text>
                 </g>
               </svg>
@@ -656,7 +656,7 @@ export function IntroExperience() {
           70% TARGET UTILISATION / MIN INSTANCES 01 / SCALE-UP DELAY 01 HR
         </span>
         <span className="ml-auto text-[#D9EF79]/90">
-          PRESS ESC TO ENTER
+          Interactive Cloud Cost Advisor
         </span>
       </footer>
     </section>

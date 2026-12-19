@@ -199,9 +199,22 @@ export function EngineeringVerdictPanel({
           </div>
 
           <div className="mt-4 space-y-3 text-xs">
-            <p className="font-mono text-[11px] text-[#5F578A]">
-              Triggered Rules: {architectureVerdict.triggeredRuleIds.join(" + ")}
-            </p>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="font-mono text-[10.5px] uppercase tracking-wider text-[#747783]">
+                Matched Policies:
+              </span>
+              {verdict.decisionDna.triggeredRules.map((rule) => (
+                <span
+                  key={rule.id}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#E7E4DE] bg-[#F6F3ED] px-2.5 py-0.5 text-[11px] font-medium text-[#202332]"
+                >
+                  <span>{rule.title}</span>
+                  <span className="rounded bg-white px-1 py-px font-mono text-[9.5px] text-[#747783]">
+                    {rule.id}
+                  </span>
+                </span>
+              ))}
+            </div>
             <ul className="space-y-1.5 text-[#202332]">
               {architectureVerdict.whyRecommended.map((r, i) => (
                 <li key={i}>• {r}</li>

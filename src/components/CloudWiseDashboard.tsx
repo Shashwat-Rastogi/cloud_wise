@@ -46,6 +46,7 @@ import type {
   WorkloadInput,
 } from "@/lib/types";
 import { AnimatedNumber, Reveal } from "@/components/MotionPrimitives";
+import { InfoTooltip } from "@/components/InfoTooltip";
 import { TrafficCurveXAxis } from "@/components/TrafficCurveXAxis";
 import { loadActiveWorkload, saveActiveWorkload } from "@/lib/workload-sync";
 
@@ -1054,7 +1055,7 @@ export default function CloudWiseDashboard({
       <Reveal delayMs={60}>
         <section className="rounded-2xl border border-[#202332] bg-[#202332] p-6 text-[#F6F3ED] shadow-[0_18px_40px_-24px_rgba(32,35,50,0.45)] sm:p-7">
           <div className="flex flex-wrap items-start justify-between gap-5">
-            <div className="space-y-3">
+            <div className="flex-1 space-y-3">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F6F3ED]/15 bg-[#F6F3ED]/[0.06] px-3 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-[#A39BC8]">
                   <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1068,74 +1069,81 @@ export default function CloudWiseDashboard({
                 </span>
               </div>
 
-              <h2 className="font-serif text-3xl leading-snug tracking-tight text-[#F6F3ED] sm:text-4xl">
-                {estimate.recommendation.serviceModel} on{" "}
-                {estimate.recommendation.deploymentModel} Cloud{" "}
-                <span className="text-[#747783]">·</span> Lowest-Cost Feasible:{" "}
-                <span className="italic text-[#91A697]">
-                  {feasibility.lowestCostFeasibleOption.label} (
-                  <AnimatedNumber
-                    value={feasibility.lowestCostFeasibleOption.totalMonthlyCost}
-                    formatter={(v) => formatInr(Math.round(v))}
-                  />
-                  /mo)
-                </span>
-              </h2>
-
-              <div className="grid gap-3 pt-1 sm:grid-cols-2">
-                <div className="rounded-xl border border-[#F6F3ED]/15 bg-[#191C29] p-3.5 text-xs">
-                  <p className="font-mono text-[10px] uppercase tracking-wider text-[#A39BC8]">
-                    Recommended Architecture
+              <div className="flex flex-wrap items-baseline justify-between gap-4">
+                <h2 className="font-serif text-3xl leading-snug tracking-tight text-[#F6F3ED] sm:text-4xl">
+                  Recommended: {estimate.recommendation.serviceModel} on{" "}
+                  {estimate.recommendation.deploymentModel} Cloud
+                </h2>
+                <div className="text-left sm:text-right">
+                  <p className="font-serif text-3xl leading-none tracking-tight text-[#91A697] sm:text-4xl tabular-nums">
+                    <AnimatedNumber
+                      value={
+                        feasibility.recommendedModelBenchmarkOption
+                          .totalMonthlyCost
+                      }
+                      formatter={(v) => formatInr(Math.round(v))}
+                    />
+                    <span className="text-lg text-[#F6F3ED]/75">/mo</span>
                   </p>
-                  <p className="mt-1 font-semibold text-[#F6F3ED]">
-                    {feasibility.recommendedArchitectureLabel} (
-                    {feasibility.recommendedModelBenchmarkOption.label}:{" "}
-                    {formatInr(
-                      feasibility.recommendedModelBenchmarkOption
-                        .totalMonthlyCost
-                    )}
-                    /mo)
-                  </p>
-                </div>
-                <div className="rounded-xl border border-[#F6F3ED]/15 bg-[#191C29] p-3.5 text-xs">
-                  <p className="font-mono text-[10px] uppercase tracking-wider text-[#91A697]">
-                    Lowest-Cost Feasible Option
-                  </p>
-                  <p className="mt-1 font-semibold text-[#F6F3ED]">
-                    {feasibility.lowestCostFeasibleOption.label} (
-                    {formatInr(
-                      feasibility.lowestCostFeasibleOption.totalMonthlyCost
-                    )}
-                    /mo)
-                    {!feasibility.sameOption && (
-                      <span className="ml-2 font-mono text-[10.5px] text-[#B97A58]">
-                        ({feasibility.diffInr >= 0 ? "+" : ""}
-                        {formatInr(feasibility.diffInr)} /{" "}
-                        {feasibility.diffPercent >= 0 ? "+" : ""}
-                        {feasibility.diffPercent}% vs rec.)
-                      </span>
-                    )}
+                  <p className="mt-1 font-mono text-[10.5px] text-[#F6F3ED]/70">
+                    {feasibility.recommendedModelBenchmarkOption.label}
                   </p>
                 </div>
               </div>
 
-              {!feasibility.sameOption && (
-                <div className="space-y-1 rounded-xl border border-[#B97A58]/40 bg-[#B97A58]/10 px-3.5 py-2.5 text-xs text-[#F6F3ED]/90">
-                  <p>
-                    <strong className="font-mono text-[10px] uppercase tracking-wider text-[#B97A58]">
-                      Why Recommended ≠ Lowest Cost:{" "}
-                    </strong>
-                    {feasibility.whyRecommendedOverCheapest}
-                  </p>
-                  <p className="text-[11px] text-[#F6F3ED]/75">
-                    <span className="font-mono text-[10px] uppercase tracking-wider text-[#91A697]">
-                      Trade-off:{" "}
-                    </span>
-                    {feasibility.functionalTradeOffs[1]}{" "}
-                    {feasibility.operationalDifferences[0]}
-                  </p>
-                </div>
-              )}
+              {!feasibility.sameOption &&
+                (() => {
+                  const lowOpt = feasibility.lowestCostFeasibleOption;
+                  const lowAnalyseKey: AnalysingOptionKey | null =
+                    lowOpt.id === "iaas-ondemand-small"
+                      ? "iaas-small"
+                      : lowOpt.id === "iaas-ondemand-medium"
+                        ? "iaas-medium"
+                        : lowOpt.id === "iaas-ondemand-large"
+                          ? "iaas-large"
+                          : lowOpt.id === "paas"
+                            ? "paas"
+                            : null;
+                  const absDiff = Math.abs(feasibility.diffInr);
+                  const absPct = Math.abs(feasibility.diffPercent);
+                  return (
+                    <div className="space-y-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#F6F3ED]/15 bg-[#191C29] px-4 py-3 text-xs">
+                        <div>
+                          <span className="font-mono text-[10px] uppercase tracking-wider text-[#91A697]">
+                            Lowest-Cost Alternative:{" "}
+                          </span>
+                          <span className="font-semibold text-[#F6F3ED]">
+                            {lowOpt.label}, {formatInr(lowOpt.totalMonthlyCost)}/mo
+                          </span>
+                          <span className="ml-1.5 font-mono text-[11px] text-[#91A697]">
+                            ({formatInr(absDiff)}{" "}
+                            {feasibility.diffInr >= 0 ? "cheaper" : "more"},{" "}
+                            {absPct}%)
+                          </span>
+                        </div>
+                        {lowAnalyseKey && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleSelectAnalysingOption(lowAnalyseKey)
+                            }
+                            className="shrink-0 rounded-full border border-[#91A697]/60 bg-[#91A697]/15 px-3 py-1 font-mono text-[10.5px] font-semibold text-[#91A697] transition-colors hover:bg-[#91A697] hover:text-[#191C29]"
+                          >
+                            Analyse this instead
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="rounded-xl border border-[#B97A58]/40 bg-[#B97A58]/10 px-3.5 py-2.5 text-xs text-[#F6F3ED]/90">
+                        <strong className="font-mono text-[10px] uppercase tracking-wider text-[#B97A58]">
+                          Why Recommended ≠ Lowest Cost:{" "}
+                        </strong>
+                        {feasibility.whyRecommendedOverCheapest}
+                      </div>
+                    </div>
+                  );
+                })()}
 
               <ul className="space-y-1.5 pt-1 text-sm text-[#F6F3ED]/80">
                 {estimate.recommendation.reasons.map((reason, idx) => (
@@ -1435,10 +1443,18 @@ export default function CloudWiseDashboard({
                   <span className="rounded-full border border-[#A39BC8]/60 bg-[#A39BC8]/15 px-2.5 py-0.5 font-mono text-[10.5px] font-semibold text-[#202332]">
                     Analysing: {activeOptionSpec.chipLabel}
                   </span>
-                  <span className="font-mono text-[11px] text-[#747783]">
+                  <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[#747783]">
                     Effective 70%:{" "}
-                    {estimate.elasticity.effectiveCapacityPerInstance} req/s ·
-                    ₹{activeOptionSpec.pricePerHour}/hr · 1-hr delay
+                    {estimate.elasticity.effectiveCapacityPerInstance} req/s
+                    <InfoTooltip
+                      label="Effective 70% capacity"
+                      explanation="Usable per-instance request capacity after reserving a 30% CPU safety margin for smooth burst absorption."
+                    />
+                    · ₹{activeOptionSpec.pricePerHour}/hr · 1-hr scale-up delay
+                    <InfoTooltip
+                      label="Scale-up delay"
+                      explanation="Newly requested instances require 1 simulated hour to provision before serving traffic; scale-down reduces capacity immediately when demand drops."
+                    />
                     {workload.proactiveBuffer ? " + Proactive +1 Buffer" : ""}
                   </span>
                 </div>
@@ -1448,10 +1464,16 @@ export default function CloudWiseDashboard({
             {/* Summary KPI Strip */}
             <div className="mb-5 grid gap-3 sm:grid-cols-3">
               <div className="rounded-xl border border-[#E7E4DE] bg-[#F6F3ED] p-3.5">
-                <p className="font-mono text-[10px] uppercase tracking-wider text-[#747783]">
-                  {estimate.elasticity.overProvisioningWastePercent >= 0
-                    ? "Over-Provisioning Waste"
-                    : "Standby Buffer Overhead"}
+                <p className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-[#747783]">
+                  <span>
+                    {estimate.elasticity.overProvisioningWastePercent >= 0
+                      ? "Over-Provisioning Waste"
+                      : "Standby Buffer Overhead"}
+                  </span>
+                  <InfoTooltip
+                    label="Over-provisioning waste"
+                    explanation="Percentage of daily fixed-peak instance hours eliminated by scaling dynamically to hourly demand rather than running peak 24x7."
+                  />
                 </p>
                 <p
                   className={`mt-1 font-serif text-3xl leading-none tabular-nums ${
@@ -1497,8 +1519,12 @@ export default function CloudWiseDashboard({
               </div>
 
               <div className="rounded-xl border border-[#E7E4DE] bg-[#F6F3ED] p-3.5">
-                <p className="font-mono text-[10px] uppercase tracking-wider text-[#747783]">
-                  Simulated Capacity-Related SLA Breach Hours
+                <p className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-[#747783]">
+                  <span>Simulated Capacity-Related SLA Breach Hours</span>
+                  <InfoTooltip
+                    label="Simulated capacity-related SLA breach"
+                    explanation="Hours where active capacity falls below calculated required demand due to provisioning lag; a modelled shortfall, not real latency or downtime."
+                  />
                 </p>
                 <div className="mt-2 flex flex-wrap items-center gap-1.5">
                   {estimate.elasticity.slaBreachHours.length === 0 ? (

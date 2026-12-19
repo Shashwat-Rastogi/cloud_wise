@@ -58,8 +58,8 @@ export function DecisionDnaPanel({ baseWorkload }: DecisionDnaPanelProps) {
               Decision DNA — Rule Trace &amp; Counterfactuals
             </h2>
             <p className="mt-1 text-xs text-[#747783]">
-              Every CloudWise recommendation traces deterministically through S1–S3
-              service rules and D1–D4 deployment rules — zero black-box weights.
+              Every CloudWise recommendation traces deterministically through transparent
+              service and deployment decision rules — zero black-box weights.
             </p>
           </div>
           <div className="rounded-xl border border-[#202332] bg-[#202332] px-4 py-2 text-right text-[#F6F3ED]">
@@ -97,7 +97,7 @@ export function DecisionDnaPanel({ baseWorkload }: DecisionDnaPanelProps) {
       <div className="grid gap-6 lg:grid-cols-12">
         <div className="cw-card rounded-2xl p-6 lg:col-span-6">
           <h3 className="font-serif text-2xl text-[#202332]">
-            Rule Evaluation Ledger (S1–S3 &amp; D1–D4)
+            Decision Policy Evaluation Ledger
           </h3>
           <div className="mt-4 space-y-2.5">
             {dna.rulesEvaluated.map((rule) => (
@@ -111,10 +111,10 @@ export function DecisionDnaPanel({ baseWorkload }: DecisionDnaPanelProps) {
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-semibold text-[#202332]">
-                    <span className="mr-2 rounded border border-[#E7E4DE] bg-white px-1.5 py-0.5 font-mono text-[10px]">
+                    {rule.title}
+                    <span className="ml-2 rounded border border-[#E7E4DE] bg-white px-1.5 py-0.5 font-mono text-[9.5px] font-normal text-[#747783]">
                       {rule.id}
                     </span>
-                    {rule.title}
                   </span>
                   <span
                     className={`font-mono text-[10px] font-semibold uppercase ${
