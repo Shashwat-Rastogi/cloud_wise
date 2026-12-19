@@ -4,6 +4,7 @@ import {
   type IaasSizeKey,
 } from "@/config/cloudwise";
 import type {
+  AnalysingOptionKey,
   BreakEvenPoint,
   CostOptionBreakdown,
   DecisionRuleMatch,
@@ -35,7 +36,86 @@ export function normalizeWorkload(input: WorkloadInput): Required<WorkloadInput>
     dataMustStayOnCampus: Boolean(input.dataMustStayOnCampus),
     iaasSize: input.iaasSize ?? "medium",
     proactiveBuffer: Boolean(input.proactiveBuffer),
+    analysingOption: input.analysingOption ?? (`iaas-${input.iaasSize ?? "medium"}` as AnalysingOptionKey),
   };
+}
+
+export interface AnalysingOptionSpec {
+  id: AnalysingOptionKey;
+  label: string;
+  chipLabel: string;
+  capacityRps: number;
+  effectiveCapacityRps: number;
+  pricePerHour: number;
+  isPaas: boolean;
+  iaasSize: IaasSizeKey;
+}
+
+export const ANALYSING_OPTIONS: readonly AnalysingOptionKey[] = [
+  "iaas-small",
+  "iaas-medium",
+  "iaas-large",
+  "paas",
+] as const;
+
+export function getAnalysingOptionSpec(
+  option: AnalysingOptionKey | IaasSizeKey
+): AnalysingOptionSpec {
+  if (option === "paas") {
+    return {
+      id: "paas",
+      label: ABES_RATE_CARD.paas.label,
+      chipLabel: "PaaS App Instance (150 req/s)",
+      capacityRps: ABES_RATE_CARD.paas.capacityRps,
+      effectiveCapacityRps:
+        Math.round(
+          ABES_RATE_CARD.paas.capacityRps * SYSTEM_PARAMS.targetUtilisation * 1e6
+        ) / 1e6,
+      pricePerHour: ABES_RATE_CARD.paas.pricePerHour,
+      isPaas: true,
+      iaasSize: "medium",
+    };
+  }
+  const sizeKey: IaasSizeKey =
+    option === "iaas-small"
+      ? "small"
+      : option === "iaas-medium"
+        ? "medium"
+        : option === "iaas-large"
+          ? "large"
+          : option;
+  const vm = ABES_RATE_CARD.iaas[sizeKey];
+  return {
+    id: `iaas-${sizeKey}` as AnalysingOptionKey,
+    label: vm.label,
+    chipLabel: vm.label,
+    capacityRps: vm.capacityRps,
+    effectiveCapacityRps:
+      Math.round(vm.capacityRps * SYSTEM_PARAMS.targetUtilisation * 1e6) / 1e6,
+    pricePerHour: vm.pricePerHour,
+    isPaas: false,
+    iaasSize: sizeKey,
+  };
+}
+
+export function resolveDefaultAnalysingOption(
+  recommendation: RecommendationResult,
+  costs: CostOptionBreakdown[],
+  preferredIaasSize: IaasSizeKey = "medium"
+): AnalysingOptionKey {
+  if (recommendation.serviceModel === "IaaS") {
+    return `iaas-${preferredIaasSize}` as AnalysingOptionKey;
+  }
+  const iaasCosts = costs.filter((c) => c.category === "IaaS On-Demand");
+  if (iaasCosts.length > 0) {
+    const lowest = iaasCosts.reduce((min, cur) =>
+      cur.totalMonthlyCost < min.totalMonthlyCost ? cur : min
+    );
+    if (lowest.id === "iaas-ondemand-small") return "iaas-small";
+    if (lowest.id === "iaas-ondemand-medium") return "iaas-medium";
+    if (lowest.id === "iaas-ondemand-large") return "iaas-large";
+  }
+  return "iaas-small";
 }
 
 export function calculateInstancesNeeded(
@@ -172,14 +252,13 @@ export function evaluateRecommendation(
 
 export function simulateElasticity(
   workload: Required<WorkloadInput>,
-  sizeKey: IaasSizeKey = workload.iaasSize
+  sizeOrOption: IaasSizeKey | AnalysingOptionKey = workload.iaasSize
 ): ElasticitySummary {
-  const vm = ABES_RATE_CARD.iaas[sizeKey];
-  const effectiveCap =
-    Math.round(vm.capacityRps * SYSTEM_PARAMS.targetUtilisation * 1e6) / 1e6;
+  const spec = getAnalysingOptionSpec(sizeOrOption);
+  const effectiveCap = spec.effectiveCapacityRps;
 
   const neededList = workload.hourlyRps.map((rps) =>
-    calculateInstancesNeeded(rps, vm.capacityRps)
+    calculateInstancesNeeded(rps, spec.capacityRps)
   );
   const fixedPeakInstances = Math.max(...neededList, SYSTEM_PARAMS.minimumInstances);
 
@@ -222,14 +301,14 @@ export function simulateElasticity(
   const moneySavedPerMonth = round2(
     (totalFixedInstanceHours - totalDynamicInstanceHours) *
       SYSTEM_PARAMS.daysPerMonth *
-      vm.pricePerHour
+      spec.pricePerHour
   );
 
   const slaBreachHours = hourly.filter((r) => r.slaBreach).map((r) => r.hour);
 
   return {
-    instanceLabel: vm.label,
-    instanceCapacityRps: vm.capacityRps,
+    instanceLabel: spec.label,
+    instanceCapacityRps: spec.capacityRps,
     effectiveCapacityPerInstance: effectiveCap,
     hourly,
     fixedPeakInstances,
@@ -361,9 +440,41 @@ export function calculateMonthlyCosts(
 }
 
 export function findOptimalMixedPlan(
-  workload: Required<WorkloadInput>
+  workload: Required<WorkloadInput>,
+  sizeOrOption: IaasSizeKey | AnalysingOptionKey = workload.iaasSize
 ): MixedPlanResult {
-  const sizeKey = workload.iaasSize;
+  const spec = getAnalysingOptionSpec(sizeOrOption);
+  const storageCost = round2(
+    workload.storageGb * ABES_RATE_CARD.storagePerGbMonth
+  );
+  const transferCost = round2(
+    workload.dataOutGb * ABES_RATE_CARD.dataTransferPerGb
+  );
+
+  if (spec.isPaas) {
+    const dailyPaasHours = workload.hourlyRps.reduce(
+      (sum, rps) => sum + calculateInstancesNeeded(rps, spec.capacityRps),
+      0
+    );
+    const paasCompute = round2(
+      dailyPaasHours * SYSTEM_PARAMS.daysPerMonth * spec.pricePerHour
+    );
+    return {
+      iaasSize: workload.iaasSize,
+      available: false,
+      unavailableReason: "Reserved pricing not available for PaaS",
+      reservedBaseCount: 0,
+      reservedMonthlyCost: 0,
+      onDemandBurstMonthlyCost: paasCompute,
+      storageCost,
+      transferCost,
+      totalMonthlyCost: round2(paasCompute + storageCost + transferCost),
+      savingsVsPureOnDemand: 0,
+      savingsVsPureReserved: 0,
+    };
+  }
+
+  const sizeKey = spec.iaasSize;
   const vm = ABES_RATE_CARD.iaas[sizeKey];
   const needed = workload.hourlyRps.map((rps) =>
     calculateInstancesNeeded(rps, vm.capacityRps)
@@ -371,12 +482,6 @@ export function findOptimalMixedPlan(
   const peak = Math.max(...needed, SYSTEM_PARAMS.minimumInstances);
   const reservedRate =
     vm.pricePerHour * (1 - ABES_RATE_CARD.reservedIaasDiscount);
-  const storageCost = round2(
-    workload.storageGb * ABES_RATE_CARD.storagePerGbMonth
-  );
-  const transferCost = round2(
-    workload.dataOutGb * ABES_RATE_CARD.dataTransferPerGb
-  );
 
   let best: MixedPlanResult | null = null;
 
@@ -398,6 +503,7 @@ export function findOptimalMixedPlan(
     if (!best || totalMonthlyCost < best.totalMonthlyCost) {
       best = {
         iaasSize: sizeKey,
+        available: true,
         reservedBaseCount: reservedBase,
         reservedMonthlyCost,
         onDemandBurstMonthlyCost,
@@ -432,12 +538,20 @@ export function findOptimalMixedPlan(
 export function calculateBreakEven(
   workload: Required<WorkloadInput>,
   costs: CostOptionBreakdown[],
-  horizonMonths = 48
+  horizonMonths = 48,
+  targetAnalysingOption?: AnalysingOptionKey
 ) {
   const cloudCandidates = costs.filter((c) => c.category !== "On-Premise");
-  const cheapestCloud = cloudCandidates.reduce((min, cur) =>
-    cur.totalMonthlyCost < min.totalMonthlyCost ? cur : min
-  );
+  const targetCostId = targetAnalysingOption
+    ? targetAnalysingOption === "paas"
+      ? "paas"
+      : `iaas-ondemand-${getAnalysingOptionSpec(targetAnalysingOption).iaasSize}`
+    : null;
+  const targetCloud =
+    (targetCostId ? cloudCandidates.find((c) => c.id === targetCostId) : null) ??
+    cloudCandidates.reduce((min, cur) =>
+      cur.totalMonthlyCost < min.totalMonthlyCost ? cur : min
+    );
 
   const peakRps = Math.max(...workload.hourlyRps, 0);
   const serversNeeded = calculateInstancesNeeded(
@@ -449,7 +563,7 @@ export function calculateBreakEven(
   let breakEvenMonth: number | null = null;
 
   for (let month = 1; month <= horizonMonths; month++) {
-    const cloudCumulative = round2(month * cheapestCloud.totalMonthlyCost);
+    const cloudCumulative = round2(month * targetCloud.totalMonthlyCost);
     const onPremiseCumulative = round2(
       serversNeeded *
         (ABES_RATE_CARD.onPremise.oneTimeCost +
@@ -464,24 +578,39 @@ export function calculateBreakEven(
   return {
     breakEvenMonth,
     horizonMonths,
-    cloudOptionLabel: cheapestCloud.label,
+    cloudOptionLabel: targetCloud.label,
     series,
   };
 }
 
-export function runEstimate(rawInput: WorkloadInput): EstimateResponse {
+export interface EstimateRunOptions {
+  analysingOption?: AnalysingOptionKey;
+}
+
+export function runEstimate(
+  rawInput: WorkloadInput,
+  options?: EstimateRunOptions
+): EstimateResponse {
+  const explicitOption = options?.analysingOption ?? rawInput.analysingOption;
   const workload = normalizeWorkload(rawInput);
   const recommendation = evaluateRecommendation(workload);
   const costs = calculateMonthlyCosts(workload);
   const cheapestOption = costs.reduce((min, cur) =>
     cur.totalMonthlyCost < min.totalMonthlyCost ? cur : min
   );
-  const elasticity = simulateElasticity(workload, workload.iaasSize);
-  const breakEven = calculateBreakEven(workload, costs, 48);
-  const mixedPlan = findOptimalMixedPlan(workload);
+  const elasticity = simulateElasticity(
+    workload,
+    explicitOption ?? workload.iaasSize
+  );
+  const breakEven = calculateBreakEven(workload, costs, 48, explicitOption);
+  const mixedPlan = findOptimalMixedPlan(
+    workload,
+    explicitOption ?? workload.iaasSize
+  );
 
   return {
     workload,
+    ...(explicitOption ? { analysingOption: explicitOption } : {}),
     recommendation,
     costs,
     cheapestOptionId: cheapestOption.id,

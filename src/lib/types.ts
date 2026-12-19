@@ -1,5 +1,11 @@
 import type { IaasSizeKey } from "@/config/cloudwise";
 
+export type AnalysingOptionKey =
+  | "iaas-small"
+  | "iaas-medium"
+  | "iaas-large"
+  | "paas";
+
 export interface WorkloadInput {
   name?: string;
   users: number;
@@ -10,6 +16,7 @@ export interface WorkloadInput {
   dataMustStayOnCampus: boolean;
   iaasSize?: IaasSizeKey; // defaults to "medium"
   proactiveBuffer?: boolean; // optional +1 standby instance for SLA safety
+  analysingOption?: AnalysingOptionKey;
 }
 
 export type ServiceModel = "IaaS" | "PaaS" | "SaaS";
@@ -74,6 +81,8 @@ export interface BreakEvenPoint {
 
 export interface MixedPlanResult {
   iaasSize: IaasSizeKey;
+  available?: boolean;
+  unavailableReason?: string;
   reservedBaseCount: number;
   reservedMonthlyCost: number;
   onDemandBurstMonthlyCost: number;
@@ -86,6 +95,7 @@ export interface MixedPlanResult {
 
 export interface EstimateResponse {
   workload: Required<WorkloadInput>;
+  analysingOption?: AnalysingOptionKey;
   recommendation: RecommendationResult;
   costs: CostOptionBreakdown[];
   cheapestOptionId: string;

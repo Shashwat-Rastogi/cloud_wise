@@ -26,14 +26,24 @@ import {
   TRAFFIC_TEMPLATES,
   type IaasSizeKey,
 } from "@/config/cloudwise";
-import { normalizeWorkload, runEstimate } from "@/lib/cloudwise-engine";
+import {
+  ANALYSING_OPTIONS,
+  getAnalysingOptionSpec,
+  normalizeWorkload,
+  resolveDefaultAnalysingOption,
+  runEstimate,
+} from "@/lib/cloudwise-engine";
 import {
   compareRecommendedVsLowestFeasible,
   SCALE_MODEL_ASSUMPTIONS,
   SLA_BREACH_DISCLAIMER,
 } from "@/lib/feasibility";
 import { exportScenarioPdf } from "@/lib/pdf-export";
-import type { EstimateResponse, WorkloadInput } from "@/lib/types";
+import type {
+  AnalysingOptionKey,
+  EstimateResponse,
+  WorkloadInput,
+} from "@/lib/types";
 import { AnimatedNumber, Reveal } from "@/components/MotionPrimitives";
 import { TrafficCurveXAxis } from "@/components/TrafficCurveXAxis";
 import { loadActiveWorkload, saveActiveWorkload } from "@/lib/workload-sync";
@@ -118,8 +128,10 @@ export default function CloudWiseDashboard({
   });
 
   const [hasEdited, setHasEdited] = useState(false);
+  const [hasManualAnalysing, setHasManualAnalysing] = useState<boolean>(() =>
+    Boolean(initialWorkload?.analysingOption)
+  );
 
-  // Sync shared workload across CloudWise 2.0 modules on client mount
   useEffect(() => {
     if (scenarioId) {
       saveActiveWorkload(workload, scenarioId);
@@ -127,15 +139,52 @@ export default function CloudWiseDashboard({
     }
     const stored = loadActiveWorkload();
     setWorkload(stored);
+    if (stored.analysingOption) {
+      setHasManualAnalysing(true);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scenarioId]);
 
+  const activeAnalysingOption = useMemo<AnalysingOptionKey>(() => {
+    if (hasManualAnalysing && workload.analysingOption) {
+      return workload.analysingOption;
+    }
+    const probe = runEstimate({ ...workload, analysingOption: undefined });
+    return resolveDefaultAnalysingOption(
+      probe.recommendation,
+      probe.costs,
+      workload.iaasSize
+    );
+  }, [hasManualAnalysing, workload]);
+
+  const activeOptionSpec = useMemo(
+    () => getAnalysingOptionSpec(activeAnalysingOption),
+    [activeAnalysingOption]
+  );
+
   const estimate = useMemo<EstimateResponse>(() => {
-    if (!hasEdited && initialEstimate) {
+    if (
+      !hasEdited &&
+      initialEstimate &&
+      initialEstimate.analysingOption === activeAnalysingOption
+    ) {
       return initialEstimate;
     }
-    return runEstimate(workload);
-  }, [hasEdited, initialEstimate, workload]);
+    return runEstimate(
+      { ...workload, analysingOption: activeAnalysingOption },
+      { analysingOption: activeAnalysingOption }
+    );
+  }, [hasEdited, initialEstimate, workload, activeAnalysingOption]);
+
+  const handleSelectAnalysingOption = (nextOpt: AnalysingOptionKey) => {
+    setHasManualAnalysing(true);
+    const nextSpec = getAnalysingOptionSpec(nextOpt);
+    updateWorkload((prev) => ({
+      ...prev,
+      analysingOption: nextOpt,
+      ...(nextSpec.isPaas ? {} : { iaasSize: nextSpec.iaasSize }),
+    }));
+  };
 
   // AI Autofill state
   const [aiPrompt, setAiPrompt] = useState("");
@@ -318,7 +367,7 @@ export default function CloudWiseDashboard({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: workload.name,
-          workload,
+          workload: { ...workload, analysingOption: activeAnalysingOption },
         }),
       });
       const data = (await res.json()) as {
@@ -1092,6 +1141,43 @@ export default function CloudWiseDashboard({
         </section>
       </Reveal>
 
+      <div className="lg:sticky lg:top-16 lg:z-20">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E7E4DE] bg-[#FBF9F5]/95 px-4 py-3 shadow-xs backdrop-blur-xs sm:px-5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#747783]">
+              Analysing:
+            </span>
+            <span className="rounded-full bg-[#202332] px-3 py-1 font-mono text-[11px] font-semibold text-[#F6F3ED]">
+              {activeOptionSpec.chipLabel}
+            </span>
+            <span className="text-xs text-[#747783]">
+              Applies across Elasticity, Mixed Plan, and Break-Even
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Select hosting option to analyse">
+            {ANALYSING_OPTIONS.map((optKey) => {
+              const spec = getAnalysingOptionSpec(optKey);
+              const selected = activeAnalysingOption === optKey;
+              return (
+                <button
+                  key={optKey}
+                  type="button"
+                  onClick={() => handleSelectAnalysingOption(optKey)}
+                  aria-pressed={selected}
+                  className={`rounded-full border px-3 py-1.5 font-mono text-[11px] font-medium transition-colors ${
+                    selected
+                      ? "border-[#202332] bg-[#202332] text-[#F6F3ED]"
+                      : "border-[#E7E4DE] bg-[#F6F3ED] text-[#202332] hover:border-[#A39BC8] hover:bg-white"
+                  }`}
+                >
+                  {spec.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
       {/* 4. 30-Day Monthly Cost Comparison Table & Stacked SVG Bar Chart */}
       <Reveal delayMs={80}>
         <section className="cw-card rounded-2xl p-6">
@@ -1318,12 +1404,17 @@ export default function CloudWiseDashboard({
                   />
                   3. 24-Hour Elasticity &amp; SLA Simulator
                 </h2>
-                <p className="mt-0.5 font-mono text-[11px] text-[#747783]">
-                  {estimate.elasticity.instanceLabel} · Effective 70%:{" "}
-                  {estimate.elasticity.effectiveCapacityPerInstance} req/s ·
-                  1-hr delay
-                  {workload.proactiveBuffer ? " + Proactive +1 Buffer" : ""}
-                </p>
+                <div className="mt-1 flex flex-wrap items-center gap-2">
+                  <span className="rounded-full border border-[#A39BC8]/60 bg-[#A39BC8]/15 px-2.5 py-0.5 font-mono text-[10.5px] font-semibold text-[#202332]">
+                    Analysing: {activeOptionSpec.chipLabel}
+                  </span>
+                  <span className="font-mono text-[11px] text-[#747783]">
+                    Effective 70%:{" "}
+                    {estimate.elasticity.effectiveCapacityPerInstance} req/s ·
+                    ₹{activeOptionSpec.pricePerHour}/hr · 1-hr delay
+                    {workload.proactiveBuffer ? " + Proactive +1 Buffer" : ""}
+                  </span>
+                </div>
               </div>
             </div>
 
@@ -1635,78 +1726,129 @@ export default function CloudWiseDashboard({
                 />
                 4. Mixed Plan Optimizer
               </h2>
-              <p className="mt-0.5 text-xs text-[#747783]">
-                Optimal split of 40%-off Reserved base + On-Demand burst for{" "}
-                {ABES_RATE_CARD.iaas[estimate.mixedPlan.iaasSize].label}.
-              </p>
-
-              <div className="mt-4 rounded-xl border border-[#202332] bg-[#202332] p-4 text-[#F6F3ED]">
-                <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#A39BC8]">
-                  Recommended Base Reservation
-                </p>
-                <p className="mt-1.5 font-serif text-3xl leading-none tabular-nums">
-                  {estimate.mixedPlan.reservedBaseCount} Reserved Instance
-                  {estimate.mixedPlan.reservedBaseCount === 1 ? "" : "s"}
-                </p>
-                <p className="mt-2 font-mono text-xs text-[#F6F3ED]/80">
-                  Total Mixed Cost:{" "}
-                  <strong className="text-[#91A697] tabular-nums">
-                    {formatInr(estimate.mixedPlan.totalMonthlyCost)}/mo
-                  </strong>
-                </p>
+              <div className="mt-1 flex flex-wrap items-center gap-2">
+                <span className="rounded-full border border-[#A39BC8]/60 bg-[#A39BC8]/15 px-2.5 py-0.5 font-mono text-[10.5px] font-semibold text-[#202332]">
+                  Analysing: {activeOptionSpec.chipLabel}
+                </span>
               </div>
+              {estimate.mixedPlan.available === false ? (
+                <div className="mt-4 space-y-4">
+                  <div className="rounded-xl border border-[#B97A58]/45 bg-[#B97A58]/10 p-4 text-[#202332]">
+                    <p className="font-mono text-[10.5px] font-semibold uppercase tracking-wider text-[#8E5132]">
+                      Not Applicable for PaaS
+                    </p>
+                    <p className="mt-1.5 text-sm font-semibold">
+                      {estimate.mixedPlan.unavailableReason ??
+                        "Reserved pricing not available for PaaS"}
+                    </p>
+                    <p className="mt-1 text-xs text-[#747783]">
+                      PaaS scales pay-as-you-go at ₹{ABES_RATE_CARD.paas.pricePerHour}/hr
+                      per 150 req/s instance without a 40% reserved commitment tier.
+                      Select an IaaS VM option above to evaluate reserved + burst splits.
+                    </p>
+                  </div>
+                  <dl className="space-y-2.5 text-xs">
+                    <div className="flex items-center justify-between border-b border-[#E7E4DE] pb-2">
+                      <dt className="text-[#747783]">Elastic PaaS Compute</dt>
+                      <dd className="font-mono font-semibold tabular-nums text-[#202332]">
+                        {formatInr(estimate.mixedPlan.onDemandBurstMonthlyCost)}
+                      </dd>
+                    </div>
+                    <div className="flex items-center justify-between border-b border-[#E7E4DE] pb-2">
+                      <dt className="text-[#747783]">Storage + Transfer</dt>
+                      <dd className="font-mono font-semibold tabular-nums text-[#202332]">
+                        {formatInr(
+                          estimate.mixedPlan.storageCost +
+                            estimate.mixedPlan.transferCost
+                        )}
+                      </dd>
+                    </div>
+                    <div className="flex items-center justify-between pt-1">
+                      <dt className="font-semibold text-[#202332]">Total PaaS Monthly</dt>
+                      <dd className="font-mono text-sm font-bold tabular-nums text-[#B97A58]">
+                        {formatInr(estimate.mixedPlan.totalMonthlyCost)}/mo
+                      </dd>
+                    </div>
+                  </dl>
+                </div>
+              ) : (
+                <>
+                  <p className="mt-1.5 text-xs text-[#747783]">
+                    Optimal split of 40%-off Reserved base + On-Demand burst for{" "}
+                    {activeOptionSpec.label}.
+                  </p>
 
-              <dl className="mt-5 space-y-2.5 text-xs">
-                <div className="flex items-center justify-between border-b border-[#E7E4DE] pb-2">
-                  <dt className="text-[#747783]">Reserved Base Compute</dt>
-                  <dd className="font-mono font-semibold tabular-nums text-[#202332]">
-                    {formatInr(estimate.mixedPlan.reservedMonthlyCost)}
-                  </dd>
-                </div>
-                <div className="flex items-center justify-between border-b border-[#E7E4DE] pb-2">
-                  <dt className="text-[#747783]">On-Demand Burst Compute</dt>
-                  <dd className="font-mono font-semibold tabular-nums text-[#202332]">
-                    {formatInr(estimate.mixedPlan.onDemandBurstMonthlyCost)}
-                  </dd>
-                </div>
-                <div className="flex items-center justify-between border-b border-[#E7E4DE] pb-2">
-                  <dt className="text-[#747783]">Storage + Transfer</dt>
-                  <dd className="font-mono font-semibold tabular-nums text-[#202332]">
-                    {formatInr(
-                      estimate.mixedPlan.storageCost +
-                        estimate.mixedPlan.transferCost
-                    )}
-                  </dd>
-                </div>
-                <div className="flex items-center justify-between pt-1">
-                  <dt className="font-semibold text-[#202332]">
-                    Mixed Plan Total
-                  </dt>
-                  <dd className="font-mono text-sm font-bold tabular-nums text-[#B97A58]">
-                    {formatInr(estimate.mixedPlan.totalMonthlyCost)}/mo
-                  </dd>
-                </div>
-              </dl>
+                  <div className="mt-4 rounded-xl border border-[#202332] bg-[#202332] p-4 text-[#F6F3ED]">
+                    <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#A39BC8]">
+                      Recommended Base Reservation
+                    </p>
+                    <p className="mt-1.5 font-serif text-3xl leading-none tabular-nums">
+                      {estimate.mixedPlan.reservedBaseCount} Reserved Instance
+                      {estimate.mixedPlan.reservedBaseCount === 1 ? "" : "s"}
+                    </p>
+                    <p className="mt-2 font-mono text-xs text-[#F6F3ED]/80">
+                      Total Mixed Cost:{" "}
+                      <strong className="text-[#91A697] tabular-nums">
+                        {formatInr(estimate.mixedPlan.totalMonthlyCost)}/mo
+                      </strong>
+                    </p>
+                  </div>
+
+                  <dl className="mt-5 space-y-2.5 text-xs">
+                    <div className="flex items-center justify-between border-b border-[#E7E4DE] pb-2">
+                      <dt className="text-[#747783]">Reserved Base Compute</dt>
+                      <dd className="font-mono font-semibold tabular-nums text-[#202332]">
+                        {formatInr(estimate.mixedPlan.reservedMonthlyCost)}
+                      </dd>
+                    </div>
+                    <div className="flex items-center justify-between border-b border-[#E7E4DE] pb-2">
+                      <dt className="text-[#747783]">On-Demand Burst Compute</dt>
+                      <dd className="font-mono font-semibold tabular-nums text-[#202332]">
+                        {formatInr(estimate.mixedPlan.onDemandBurstMonthlyCost)}
+                      </dd>
+                    </div>
+                    <div className="flex items-center justify-between border-b border-[#E7E4DE] pb-2">
+                      <dt className="text-[#747783]">Storage + Transfer</dt>
+                      <dd className="font-mono font-semibold tabular-nums text-[#202332]">
+                        {formatInr(
+                          estimate.mixedPlan.storageCost +
+                            estimate.mixedPlan.transferCost
+                        )}
+                      </dd>
+                    </div>
+                    <div className="flex items-center justify-between pt-1">
+                      <dt className="font-semibold text-[#202332]">
+                        Mixed Plan Total
+                      </dt>
+                      <dd className="font-mono text-sm font-bold tabular-nums text-[#B97A58]">
+                        {formatInr(estimate.mixedPlan.totalMonthlyCost)}/mo
+                      </dd>
+                    </div>
+                  </dl>
+                </>
+              )}
             </div>
 
-            <div className="mt-5 space-y-2 rounded-xl border border-[#91A697]/60 bg-[#91A697]/14 p-3.5 text-xs">
-              <div className="flex items-center justify-between">
-                <span className="font-medium text-[#202332]">
-                  Savings vs Pure On-Demand
-                </span>
-                <span className="font-mono font-bold tabular-nums text-[#2F4A36]">
-                  {formatInr(estimate.mixedPlan.savingsVsPureOnDemand)}/mo
-                </span>
+            {estimate.mixedPlan.available !== false && (
+              <div className="mt-5 space-y-2 rounded-xl border border-[#91A697]/60 bg-[#91A697]/14 p-3.5 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="font-medium text-[#202332]">
+                    Savings vs Pure On-Demand
+                  </span>
+                  <span className="font-mono font-bold tabular-nums text-[#2F4A36]">
+                    {formatInr(estimate.mixedPlan.savingsVsPureOnDemand)}/mo
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="font-medium text-[#202332]">
+                    Savings vs Pure Reserved
+                  </span>
+                  <span className="font-mono font-bold tabular-nums text-[#2F4A36]">
+                    {formatInr(estimate.mixedPlan.savingsVsPureReserved)}/mo
+                  </span>
+                </div>
               </div>
-              <div className="flex items-center justify-between">
-                <span className="font-medium text-[#202332]">
-                  Savings vs Pure Reserved
-                </span>
-                <span className="font-mono font-bold tabular-nums text-[#2F4A36]">
-                  {formatInr(estimate.mixedPlan.savingsVsPureReserved)}/mo
-                </span>
-              </div>
-            </div>
+            )}
           </section>
         </div>
       </Reveal>
@@ -1726,10 +1868,15 @@ export default function CloudWiseDashboard({
                 />
                 5. 1–48 Month Cloud vs On-Premise Break-Even Analysis
               </h2>
-              <p className="mt-0.5 text-xs text-[#747783]">
-                Cumulative TCO comparing {estimate.breakEven.cloudOptionLabel}{" "}
-                against On-Premise CapEx (₹2,40,000/server + ₹3,000/mo upkeep).
-              </p>
+              <div className="mt-1 flex flex-wrap items-center gap-2">
+                <span className="rounded-full border border-[#A39BC8]/60 bg-[#A39BC8]/15 px-2.5 py-0.5 font-mono text-[10.5px] font-semibold text-[#202332]">
+                  Analysing: {activeOptionSpec.chipLabel}
+                </span>
+                <span className="text-xs text-[#747783]">
+                  Cumulative TCO comparing {estimate.breakEven.cloudOptionLabel}{" "}
+                  against On-Premise CapEx (₹2,40,000/server + ₹3,000/mo upkeep).
+                </span>
+              </div>
             </div>
 
             <div

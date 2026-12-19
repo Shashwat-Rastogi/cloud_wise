@@ -1,5 +1,5 @@
 import type { IaasSizeKey } from "@/config/cloudwise";
-import type { WorkloadInput } from "@/lib/types";
+import type { AnalysingOptionKey, WorkloadInput } from "@/lib/types";
 
 export const WORKLOAD_LIMITS = {
   maxUsers: 10_000_000,
@@ -12,6 +12,13 @@ export const VALID_IAAS_SIZES: readonly IaasSizeKey[] = [
   "small",
   "medium",
   "large",
+] as const;
+
+export const VALID_ANALYSING_OPTIONS: readonly AnalysingOptionKey[] = [
+  "iaas-small",
+  "iaas-medium",
+  "iaas-large",
+  "paas",
 ] as const;
 
 export type ValidationResult =
@@ -119,6 +126,16 @@ export function validateWorkloadInput(raw: unknown): ValidationResult {
     details.push("proactiveBuffer must be a boolean when provided.");
   }
 
+  if (
+    raw.analysingOption !== undefined &&
+    (typeof raw.analysingOption !== "string" ||
+      !VALID_ANALYSING_OPTIONS.includes(raw.analysingOption as AnalysingOptionKey))
+  ) {
+    details.push(
+      'analysingOption must be one of "iaas-small", "iaas-medium", "iaas-large", or "paas".'
+    );
+  }
+
   let trimmedName: string | undefined;
   if (raw.name !== undefined) {
     if (typeof raw.name !== "string") {
@@ -151,6 +168,9 @@ export function validateWorkloadInput(raw: unknown): ValidationResult {
       : {}),
     ...(raw.proactiveBuffer !== undefined
       ? { proactiveBuffer: raw.proactiveBuffer as boolean }
+      : {}),
+    ...(raw.analysingOption !== undefined
+      ? { analysingOption: raw.analysingOption as AnalysingOptionKey }
       : {}),
     ...(trimmedName !== undefined ? { name: trimmedName } : {}),
   };

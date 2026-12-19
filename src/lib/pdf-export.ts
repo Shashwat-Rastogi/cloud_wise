@@ -1,5 +1,6 @@
 import { jsPDF } from "jspdf";
 import { STUDENT_META } from "@/config/cloudwise";
+import { getAnalysingOptionSpec } from "@/lib/cloudwise-engine";
 import { SLA_BREACH_DISCLAIMER } from "@/lib/feasibility";
 import type { EngineeringVerdictReport } from "@/lib/intelligence-types";
 import type { EstimateResponse } from "@/lib/types";
@@ -172,6 +173,12 @@ export function exportScenarioPdf(
     ],
     ["Selected IaaS VM Size", estimate.workload.iaasSize.toUpperCase()],
     [
+      "Analysing Option",
+      estimate.analysingOption
+        ? getAnalysingOptionSpec(estimate.analysingOption).label
+        : `IaaS VM ${estimate.workload.iaasSize.toUpperCase()}`,
+    ],
+    [
       "Proactive +1 Standby Buffer",
       estimate.workload.proactiveBuffer ? "Enabled" : "Disabled",
     ],
@@ -307,9 +314,17 @@ export function exportScenarioPdf(
       : `Cloud (${breakEven.cloudOptionLabel}) stays cheaper than On-Premise for all ${breakEven.horizonMonths} months.`;
 
   const closingLines = [
-    `Optimal Mixed Plan (${mixedPlan.iaasSize.toUpperCase()}): ${mixedPlan.reservedBaseCount} Reserved base instance(s) + On-Demand burst`,
-    `Mixed Breakdown: Reserved ${formatInr(mixedPlan.reservedMonthlyCost)} + Burst ${formatInr(mixedPlan.onDemandBurstMonthlyCost)} + Storage ${formatInr(mixedPlan.storageCost)} + Transfer ${formatInr(mixedPlan.transferCost)} = ${formatInr(mixedPlan.totalMonthlyCost)}/mo`,
-    `Mixed Plan Savings: ${formatInr(mixedPlan.savingsVsPureOnDemand)} vs Pure On-Demand | ${formatInr(mixedPlan.savingsVsPureReserved)} vs Pure Reserved`,
+    mixedPlan.available === false
+      ? `Mixed Plan (${estimate.analysingOption ? getAnalysingOptionSpec(estimate.analysingOption).label : "PaaS"}): ${mixedPlan.unavailableReason ?? "Reserved pricing not available for PaaS"}`
+      : `Optimal Mixed Plan (${mixedPlan.iaasSize.toUpperCase()}): ${mixedPlan.reservedBaseCount} Reserved base instance(s) + On-Demand burst`,
+    mixedPlan.available === false
+      ? `On-Demand Compute + Storage + Transfer: ${formatInr(mixedPlan.onDemandBurstMonthlyCost)} + ${formatInr(mixedPlan.storageCost)} + ${formatInr(mixedPlan.transferCost)} = ${formatInr(mixedPlan.totalMonthlyCost)}/mo`
+      : `Mixed Breakdown: Reserved ${formatInr(mixedPlan.reservedMonthlyCost)} + Burst ${formatInr(mixedPlan.onDemandBurstMonthlyCost)} + Storage ${formatInr(mixedPlan.storageCost)} + Transfer ${formatInr(mixedPlan.transferCost)} = ${formatInr(mixedPlan.totalMonthlyCost)}/mo`,
+    ...(mixedPlan.available === false
+      ? []
+      : [
+          `Mixed Plan Savings: ${formatInr(mixedPlan.savingsVsPureOnDemand)} vs Pure On-Demand | ${formatInr(mixedPlan.savingsVsPureReserved)} vs Pure Reserved`,
+        ]),
     `Break-Even Analysis (${breakEven.horizonMonths}-Month Horizon): ${breakEvenText}`,
     lastPoint
       ? `48-Month Cumulative TCO: Cloud ${formatInr(lastPoint.cloudCumulative)} vs On-Premise ${formatInr(lastPoint.onPremiseCumulative)}`
