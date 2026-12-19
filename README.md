@@ -415,7 +415,7 @@ Converts a plain-English workload description into a structured `WorkloadInput` 
 - **Live Demo URL:** https://cloud-wise-phi.vercel.app/
 - **`/health` Endpoint URL:** https://cloud-wise-phi.vercel.app/health
 - **GitHub Repository:** https://github.com/Shashwat-Rastogi/cloud_wise
-- **Demo Video Link:** `TBD`
+- **Demo Video Link:** https://drive.google.com/file/d/1sDK4zW-kGyYpE-YhsO-QSDN1gvuf31fz/view?usp=sharing
 
 ---
 
