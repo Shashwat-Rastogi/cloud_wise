@@ -8,6 +8,7 @@ import {
   ArrowUpRight,
   Check,
   CheckCircle2,
+  ChevronDown,
   Copy,
   Cpu,
   FileDown,
@@ -32,6 +33,7 @@ import {
   normalizeWorkload,
   resolveDefaultAnalysingOption,
   runEstimate,
+  simulateElasticity,
 } from "@/lib/cloudwise-engine";
 import {
   compareRecommendedVsLowestFeasible,
@@ -228,10 +230,11 @@ export default function CloudWiseDashboard({
   } | null>(null);
   const [copiedUrl, setCopiedUrl] = useState(false);
 
-  // 24-hour curve painter state
   const [yScale, setYScale] = useState<YAxisScaleOption>("auto");
   const chartContainerRef = useRef<HTMLDivElement | null>(null);
   const isPaintingRef = useRef(false);
+  const [showHourlyDetail, setShowHourlyDetail] = useState(false);
+  const [focusedHour, setFocusedHour] = useState(0);
 
   const peakRps = useMemo(
     () => Math.max(...workload.hourlyRps, 0),
@@ -314,6 +317,60 @@ export default function CloudWiseDashboard({
       if (e.currentTarget.hasPointerCapture(e.pointerId)) {
         e.currentTarget.releasePointerCapture(e.pointerId);
       }
+    }
+  };
+
+  const adjustHourRps = (hour: number, delta: number) => {
+    updateWorkload((prev) => {
+      const nextHourly = [...prev.hourlyRps];
+      nextHourly[hour] = clampNumber(
+        nextHourly[hour] + delta,
+        LIMITS.minRps,
+        LIMITS.maxRps
+      );
+      return { ...prev, hourlyRps: nextHourly };
+    });
+  };
+
+  const handleBarKeyDown = (
+    hour: number,
+    e: React.KeyboardEvent<HTMLDivElement>
+  ) => {
+    const step = e.shiftKey ? 50 : 10;
+    if (e.key === "ArrowUp") {
+      e.preventDefault();
+      adjustHourRps(hour, step);
+    } else if (e.key === "ArrowDown") {
+      e.preventDefault();
+      adjustHourRps(hour, -step);
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault();
+      const nextH = (hour + 1) % 24;
+      setFocusedHour(nextH);
+      const nextEl = chartContainerRef.current?.querySelector<HTMLElement>(
+        `[data-hour-bar="${nextH}"]`
+      );
+      nextEl?.focus();
+    } else if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      const prevH = (hour + 23) % 24;
+      setFocusedHour(prevH);
+      const prevEl = chartContainerRef.current?.querySelector<HTMLElement>(
+        `[data-hour-bar="${prevH}"]`
+      );
+      prevEl?.focus();
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      setFocusedHour(0);
+      chartContainerRef.current
+        ?.querySelector<HTMLElement>('[data-hour-bar="0"]')
+        ?.focus();
+    } else if (e.key === "End") {
+      e.preventDefault();
+      setFocusedHour(23);
+      chartContainerRef.current
+        ?.querySelector<HTMLElement>('[data-hour-bar="23"]')
+        ?.focus();
     }
   };
 
@@ -971,12 +1028,8 @@ export default function CloudWiseDashboard({
               <div className="min-w-0 flex-1">
                 <div
                   ref={chartContainerRef}
-                  role="slider"
+                  role="group"
                   aria-label="24-hour traffic curve interactive painter"
-                  aria-valuemin={0}
-                  aria-valuemax={yMax}
-                  aria-valuenow={peakRps}
-                  tabIndex={0}
                   onPointerDown={handlePointerDown}
                   onPointerMove={handlePointerMove}
                   onPointerUp={handlePointerUp}
@@ -991,11 +1044,20 @@ export default function CloudWiseDashboard({
                     return (
                       <div
                         key={hour}
-                        className="pointer-events-none flex h-full min-w-0 flex-1 flex-col items-center justify-end"
+                        data-hour-bar={hour}
+                        role="spinbutton"
+                        tabIndex={hour === focusedHour ? 0 : -1}
+                        aria-valuemin={LIMITS.minRps}
+                        aria-valuemax={LIMITS.maxRps}
+                        aria-valuenow={rps}
+                        aria-label={`Hour ${hour}, ${rps} requests per second`}
+                        onFocus={() => setFocusedHour(hour)}
+                        onKeyDown={(e) => handleBarKeyDown(hour, e)}
+                        className="flex h-full min-w-0 flex-1 flex-col items-center justify-end rounded-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A39BC8]"
                       >
                         <div
                           style={{ height: `${heightPct}%` }}
-                          className={`w-full rounded-t-xs transition-all duration-75 ${
+                          className={`pointer-events-none w-full rounded-t-xs transition-all duration-75 ${
                             isBreach
                               ? "bg-[#B97A58]"
                               : rps > 0
@@ -1229,6 +1291,17 @@ export default function CloudWiseDashboard({
                 />
                 2. 30-Day Monthly Cost Comparison (7 Options)
               </h2>
+              <p className="mt-1 text-xs font-medium text-[#202332]">
+                Cheapest feasible is{" "}
+                {feasibility.lowestCostFeasibleOption.label} at{" "}
+                {formatInr(
+                  feasibility.lowestCostFeasibleOption.totalMonthlyCost
+                )}
+                /mo
+                {!feasibility.sameOption
+                  ? `. ${feasibility.recommendedModelBenchmarkOption.label} costs ${Math.abs(feasibility.diffPercent)}% ${feasibility.diffInr >= 0 ? "more" : "less"} while matching your architecture requirements.`
+                  : " (aligns with recommended option)."}
+              </p>
               <p className="mt-0.5 text-xs text-[#747783]">
                 Compute, Storage (₹{ABES_RATE_CARD.storagePerGbMonth}/GB-mo), and
                 Transfer (₹{ABES_RATE_CARD.dataTransferPerGb}/GB) calculated
@@ -1506,6 +1579,11 @@ export default function CloudWiseDashboard({
                   />
                   3. 24-Hour Elasticity &amp; SLA Simulator
                 </h2>
+                <p className="mt-1 text-xs font-medium text-[#202332]">
+                  {estimate.elasticity.moneySavedPerMonth >= 0
+                    ? `Autoscaling saves ${formatInr(estimate.elasticity.moneySavedPerMonth)}/mo versus running peak capacity 24×7.`
+                    : `Proactive +1 standby buffer adds ${formatInr(Math.abs(estimate.elasticity.moneySavedPerMonth))}/mo for extra headroom.`}
+                </p>
                 <div className="mt-1 flex flex-wrap items-center gap-2">
                   <span className="rounded-full border border-[#A39BC8]/60 bg-[#A39BC8]/15 px-2.5 py-0.5 font-mono text-[10.5px] font-semibold text-[#202332]">
                     Analysing: {activeOptionSpec.chipLabel}
@@ -1613,7 +1691,70 @@ export default function CloudWiseDashboard({
               </div>
             </div>
 
-            {/* Elasticity SVG Chart */}
+            {(() => {
+              const breachRows = estimate.elasticity.hourly.filter(
+                (r) => r.slaBreach
+              );
+              const worstRow = breachRows.reduce<(typeof breachRows)[number] | null>(
+                (worst, cur) => {
+                  const curPct = cur.rps > 0 ? cur.unservedRps / cur.rps : 0;
+                  const worstPct =
+                    worst && worst.rps > 0 ? worst.unservedRps / worst.rps : -1;
+                  return curPct > worstPct ? cur : worst;
+                },
+                null
+              );
+              const worstPct =
+                worstRow && worstRow.rps > 0
+                  ? Math.round((worstRow.unservedRps / worstRow.rps) * 100)
+                  : 0;
+              const withBufferCount = simulateElasticity(
+                { ...workload, proactiveBuffer: true },
+                activeAnalysingOption
+              ).totalSlaBreachHours;
+              const hoursLabel = estimate.elasticity.slaBreachHours
+                .map((h) => `${String(h).padStart(2, "0")}:00`)
+                .join(", ");
+
+              return (
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E7E4DE] bg-[#F6F3ED] px-4 py-3 text-xs">
+                  <p className="font-medium text-[#202332]">
+                    {breachRows.length > 0 && worstRow ? (
+                      <>
+                        Capacity falls short in{" "}
+                        <strong>{breachRows.length} of 24 hours</strong> (
+                        {hoursLabel}). Worst gap:{" "}
+                        <strong className="text-[#8E5132]">
+                          {worstPct}% at{" "}
+                          {String(worstRow.hour).padStart(2, "0")}:00
+                        </strong>
+                        .
+                      </>
+                    ) : (
+                      "Active capacity meets calculated demand across all 24 hours."
+                    )}
+                  </p>
+                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#91A697]/60 bg-[#FBF9F5] px-3 py-1 font-mono text-[10.5px] font-medium text-[#202332]">
+                    <input
+                      type="checkbox"
+                      checked={workload.proactiveBuffer}
+                      onChange={(e) =>
+                        updateWorkload((prev) => ({
+                          ...prev,
+                          proactiveBuffer: e.target.checked,
+                        }))
+                      }
+                      className="h-3.5 w-3.5 rounded border-[#91A697] accent-[#3D5A45]"
+                    />
+                    <span>Add +1 standby buffer</span>
+                    <span className="rounded-full bg-[#91A697]/20 px-2 py-0.5 text-[#2F4A36]">
+                      With buffer: {withBufferCount} of 24 hours
+                    </span>
+                  </label>
+                </div>
+              );
+            })()}
+
             <div className="overflow-x-auto rounded-xl border border-[#E7E4DE] bg-[#F6F3ED]/75 p-4">
               <div className="mb-2.5 flex flex-wrap items-center gap-4 font-mono text-[11px] text-[#747783]">
                 <span className="inline-flex items-center gap-1.5">
@@ -1769,50 +1910,83 @@ export default function CloudWiseDashboard({
               })()}
             </div>
 
-            {/* Compact Hourly Detail Strip */}
             <div className="mt-4">
-              <p className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#747783]">
-                Hourly Simulation Detail (Req/Active, Pending, Eff. 70% Cap, Deficit &amp; Breach)
-              </p>
-              <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6 md:grid-cols-8">
-                {estimate.elasticity.hourly.map((row) => {
-                  const pending = Math.max(0, row.neededInstances - row.activeInstances);
-                  const effCap = Math.round(
-                    row.activeInstances * estimate.elasticity.effectiveCapacityPerInstance
-                  );
-                  const deficitPct =
-                    row.rps > 0 ? Math.round((row.unservedRps / row.rps) * 100) : 0;
-                  return (
-                    <div
-                      key={row.hour}
-                      className={`rounded-lg border px-2 py-1.5 font-mono text-[10px] tabular-nums transition-colors ${
-                        row.slaBreach
-                          ? "border-[#B97A58]/70 bg-[#B97A58]/12 text-[#202332]"
-                          : "border-[#E7E4DE] bg-[#F6F3ED]/80 text-[#202332]"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between font-semibold">
-                        <span>{String(row.hour).padStart(2, "0")}:00</span>
-                        <span>
-                          {row.activeInstances}/{row.neededInstances}
-                        </span>
-                      </div>
-                      <div className="text-[9.5px] text-[#747783]">
-                        {row.rps} / {effCap} rps
-                      </div>
-                      {row.slaBreach ? (
-                        <div className="mt-0.5 text-[9.5px] font-semibold text-[#B97A58]">
-                          +{pending} pend · -{deficitPct}%
+              <button
+                type="button"
+                onClick={() => setShowHourlyDetail((v) => !v)}
+                aria-expanded={showHourlyDetail}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#E7E4DE] bg-[#F6F3ED] px-3.5 py-1.5 font-mono text-[10.5px] font-semibold uppercase tracking-wider text-[#202332] transition-colors hover:border-[#A39BC8] hover:bg-white"
+              >
+                <span>
+                  {showHourlyDetail ? "Hide hourly detail" : "Show hourly detail"}
+                </span>
+                <ChevronDown
+                  className={`h-3.5 w-3.5 transition-transform duration-200 ${
+                    showHourlyDetail ? "rotate-180" : ""
+                  }`}
+                  aria-hidden="true"
+                />
+              </button>
+              {showHourlyDetail && (
+                <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 md:grid-cols-6">
+                  {estimate.elasticity.hourly.map((row) => {
+                    const pending = Math.max(
+                      0,
+                      row.neededInstances - row.activeInstances
+                    );
+                    const effCap = Math.round(
+                      row.activeInstances *
+                        estimate.elasticity.effectiveCapacityPerInstance
+                    );
+                    const deficitPct =
+                      row.rps > 0
+                        ? Math.round((row.unservedRps / row.rps) * 100)
+                        : 0;
+                    return (
+                      <div
+                        key={row.hour}
+                        className={`rounded-lg border px-2.5 py-2 font-mono text-[10px] tabular-nums transition-colors ${
+                          row.slaBreach
+                            ? "border-[#B97A58]/70 bg-[#B97A58]/12 text-[#202332]"
+                            : "border-[#E7E4DE] bg-[#F6F3ED]/80 text-[#202332]"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between font-semibold">
+                          <span>{String(row.hour).padStart(2, "0")}:00</span>
+                          <span>
+                            {row.activeInstances}/{row.neededInstances}
+                          </span>
                         </div>
-                      ) : (
-                        <div className="mt-0.5 text-[9.5px] text-[#3D5A45]">
-                          No breach
+                        <div className="text-[9.5px] text-[#747783]">
+                          {row.rps} / {effCap} req/s
                         </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
+                        {row.slaBreach ? (
+                          <div className="mt-1 flex items-start gap-1 text-[9.5px] font-semibold text-[#8E5132]">
+                            <AlertTriangle
+                              className="mt-0.5 h-3 w-3 shrink-0"
+                              aria-hidden="true"
+                            />
+                            <span>
+                              {pending}{" "}
+                              {pending === 1 ? "instance" : "instances"} starting
+                              {" · "}
+                              {deficitPct}% short
+                            </span>
+                          </div>
+                        ) : (
+                          <div className="mt-1 flex items-center gap-1 text-[9.5px] text-[#3D5A45]">
+                            <CheckCircle2
+                              className="h-3 w-3 shrink-0"
+                              aria-hidden="true"
+                            />
+                            <span>Meets demand</span>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
             <div className="mt-3 space-y-2 rounded-lg border border-[#E7E4DE] bg-[#F6F3ED] px-3 py-2.5 text-[11px] leading-relaxed text-[#747783]">
@@ -1846,6 +2020,11 @@ export default function CloudWiseDashboard({
                 />
                 4. Mixed Plan Optimizer
               </h2>
+              <p className="mt-1 text-xs font-medium text-[#202332]">
+                {estimate.mixedPlan.available === false
+                  ? `PaaS bills pay-as-you-go (${formatInr(estimate.mixedPlan.totalMonthlyCost)}/mo) with no reserved pricing option.`
+                  : `Reserving ${estimate.mixedPlan.reservedBaseCount} ${estimate.mixedPlan.reservedBaseCount === 1 ? "instance" : "instances"} and bursting on-demand saves ${formatInr(estimate.mixedPlan.savingsVsPureOnDemand)}/mo versus pure on-demand.`}
+              </p>
               <div className="mt-1 flex flex-wrap items-center gap-2">
                 <span className="rounded-full border border-[#A39BC8]/60 bg-[#A39BC8]/15 px-2.5 py-0.5 font-mono text-[10.5px] font-semibold text-[#202332]">
                   Analysing: {activeOptionSpec.chipLabel}
@@ -1988,6 +2167,11 @@ export default function CloudWiseDashboard({
                 />
                 5. 1–48 Month Cloud vs On-Premise Break-Even Analysis
               </h2>
+              <p className="mt-1 text-xs font-medium text-[#202332]">
+                {estimate.breakEven.breakEvenMonth !== null
+                  ? `On-prem breaks even at month ${estimate.breakEven.breakEvenMonth} for this workload.`
+                  : "Cloud stays cheaper over 48 months for this workload."}
+              </p>
               <div className="mt-1 flex flex-wrap items-center gap-2">
                 <span className="rounded-full border border-[#A39BC8]/60 bg-[#A39BC8]/15 px-2.5 py-0.5 font-mono text-[10.5px] font-semibold text-[#202332]">
                   Analysing: {activeOptionSpec.chipLabel}
