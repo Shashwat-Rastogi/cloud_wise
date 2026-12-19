@@ -35,6 +35,7 @@ import {
 import { exportScenarioPdf } from "@/lib/pdf-export";
 import type { EstimateResponse, WorkloadInput } from "@/lib/types";
 import { AnimatedNumber, Reveal } from "@/components/MotionPrimitives";
+import { TrafficCurveXAxis } from "@/components/TrafficCurveXAxis";
 import { loadActiveWorkload, saveActiveWorkload } from "@/lib/workload-sync";
 
 export interface CloudWiseDashboardProps {
@@ -365,13 +366,6 @@ export default function CloudWiseDashboard({
     }
   };
 
-  const cheapestOption = useMemo(
-    () =>
-      estimate.costs.find((c) => c.id === estimate.cheapestOptionId) ??
-      estimate.costs[0],
-    [estimate]
-  );
-
   const feasibility = useMemo(
     () => compareRecommendedVsLowestFeasible(estimate),
     [estimate]
@@ -583,7 +577,7 @@ export default function CloudWiseDashboard({
 
       {/* 2. Workload Form + 24-Hour Traffic Curve Editor */}
       <Reveal delayMs={40}>
-        <section className="cw-card rounded-2xl p-6">
+        <section className="cw-card min-w-0 rounded-2xl p-4 sm:p-6">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-[#E7E4DE] pb-5">
             <div>
               <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#747783]">
@@ -855,7 +849,7 @@ export default function CloudWiseDashboard({
           </div>
 
           {/* Interactive 24-Hour Traffic Curve Editor */}
-          <div className="mt-6 rounded-2xl border border-[#E7E4DE] bg-[#F6F3ED]/80 p-5">
+          <div className="mt-6 rounded-2xl border border-[#E7E4DE] bg-[#F6F3ED]/80 p-3 sm:p-5">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="text-sm font-semibold text-[#202332]">
@@ -889,59 +883,58 @@ export default function CloudWiseDashboard({
             </div>
 
             {/* Paintable Bar Container */}
-            <div className="flex gap-2.5">
-              <div className="flex h-44 flex-col justify-between py-1 text-right font-mono text-[10px] tabular-nums text-[#747783]">
+            <div className="flex min-w-0 gap-2 sm:gap-2.5">
+              <div className="flex h-44 shrink-0 flex-col justify-between py-1 text-right font-mono text-[10px] tabular-nums text-[#747783]">
                 <span>{yMax}</span>
                 <span>{Math.round(yMax * 0.5)}</span>
                 <span>0</span>
               </div>
 
-              <div
-                ref={chartContainerRef}
-                role="slider"
-                aria-label="24-hour traffic curve interactive painter"
-                aria-valuemin={0}
-                aria-valuemax={yMax}
-                aria-valuenow={peakRps}
-                tabIndex={0}
-                onPointerDown={handlePointerDown}
-                onPointerMove={handlePointerMove}
-                onPointerUp={handlePointerUp}
-                onPointerCancel={handlePointerUp}
-                className="relative flex h-44 flex-1 cursor-crosshair touch-none select-none items-end gap-1 rounded-xl border border-[#E7E4DE] bg-[#FBF9F5] p-2.5"
-              >
-                <div className="pointer-events-none absolute inset-x-2.5 top-1/2 border-t border-dashed border-[#E7E4DE]" />
-                {workload.hourlyRps.map((rps, hour) => {
-                  const heightPct = Math.min(100, Math.max(0, (rps / yMax) * 100));
-                  const isBreach =
-                    estimate.elasticity.slaBreachHours.includes(hour);
-                  return (
-                    <div
-                      key={hour}
-                      className="pointer-events-none flex h-full flex-1 flex-col items-center justify-end"
-                    >
+              <div className="min-w-0 flex-1">
+                <div
+                  ref={chartContainerRef}
+                  role="slider"
+                  aria-label="24-hour traffic curve interactive painter"
+                  aria-valuemin={0}
+                  aria-valuemax={yMax}
+                  aria-valuenow={peakRps}
+                  tabIndex={0}
+                  onPointerDown={handlePointerDown}
+                  onPointerMove={handlePointerMove}
+                  onPointerUp={handlePointerUp}
+                  onPointerCancel={handlePointerUp}
+                  className="relative flex h-44 min-w-0 cursor-crosshair touch-none select-none items-end gap-0.5 rounded-xl border border-[#E7E4DE] bg-[#FBF9F5] p-1.5 sm:gap-1 sm:p-2.5"
+                >
+                  <div className="pointer-events-none absolute inset-x-1.5 top-1/2 border-t border-dashed border-[#E7E4DE] sm:inset-x-2.5" />
+                  {workload.hourlyRps.map((rps, hour) => {
+                    const heightPct = Math.min(100, Math.max(0, (rps / yMax) * 100));
+                    const isBreach =
+                      estimate.elasticity.slaBreachHours.includes(hour);
+                    return (
                       <div
-                        style={{ height: `${heightPct}%` }}
-                        className={`w-full rounded-t-xs transition-all duration-75 ${
-                          isBreach
-                            ? "bg-[#B97A58]"
-                            : rps > 0
-                              ? "bg-[#202332]"
-                              : "bg-[#E7E4DE]"
-                        }`}
-                      />
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+                        key={hour}
+                        className="pointer-events-none flex h-full min-w-0 flex-1 flex-col items-center justify-end"
+                      >
+                        <div
+                          style={{ height: `${heightPct}%` }}
+                          className={`w-full rounded-t-xs transition-all duration-75 ${
+                            isBreach
+                              ? "bg-[#B97A58]"
+                              : rps > 0
+                                ? "bg-[#202332]"
+                                : "bg-[#E7E4DE]"
+                          }`}
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
 
-            <div className="mt-1.5 flex pl-9 text-center font-mono text-[10px] tabular-nums text-[#747783]">
-              {workload.hourlyRps.map((_, hour) => (
-                <span key={hour} className="flex-1">
-                  {String(hour).padStart(2, "0")}
-                </span>
-              ))}
+                <TrafficCurveXAxis
+                  containerRef={chartContainerRef}
+                  breachHours={estimate.elasticity.slaBreachHours}
+                />
+              </div>
             </div>
 
             {/* 24 Synchronized Numeric Inputs */}

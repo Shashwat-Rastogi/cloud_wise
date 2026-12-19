@@ -31,6 +31,7 @@ vi.mock("jspdf", async (importOriginal) => {
 });
 import { POST as aiParsePost } from "@/app/api/ai-parse/route";
 import { POST as estimatePost } from "@/app/api/estimate/route";
+import { computeHourlyAxisLayout } from "@/components/TrafficCurveXAxis";
 import { GET as scenarioByIdGet } from "@/app/api/scenarios/[id]/route";
 import {
   GET as scenariosGet,
@@ -317,5 +318,32 @@ describe("CloudWise Gate 1 Black-Box Acceptance Suite", () => {
     const configErrHtml = renderToStaticMarkup(configErrElement);
     expect(configErrHtml).toContain("Database Configuration Required");
     expect(configErrHtml).toContain("DATABASE_URL");
+  });
+
+  it("keeps all 24 hourly labels bounded cleanly across 320px-1440px (classic and overlay scrollbars)", () => {
+    const viewports = [320, 360, 375, 390, 414, 768, 1024, 1440];
+    for (const vp of viewports) {
+      for (const scrollbarW of [0, 15]) {
+        // Page px-4(32) + Card p-4(32) + Panel p-3(24) + Y-axis(28) on mobile; proportional desktop widths
+        const outerChrome = vp < 640 ? 116 : 220;
+        const measuredChartW = Math.max(180, vp - scrollbarW - outerChrome);
+        const layout = computeHourlyAxisLayout(measuredChartW);
+
+        expect(layout.ticks).toHaveLength(24);
+        expect(layout.ticks[0].label).toBe("00");
+        expect(layout.ticks[23].label).toBe("23");
+        // Both endpoints must stay comfortably inside container bounds
+        expect(layout.ticks[0].x).toBeGreaterThanOrEqual(8);
+        expect(layout.ticks[23].x).toBeLessThanOrEqual(layout.width - 8);
+        // Narrow columns use crisp 2-row stagger; wider viewports use single horizontal row
+        if (vp <= 414) {
+          expect(layout.staggered).toBe(true);
+          expect(layout.height).toBe(26);
+        } else if (vp >= 768) {
+          expect(layout.staggered).toBe(false);
+          expect(layout.height).toBe(16);
+        }
+      }
+    }
   });
 });

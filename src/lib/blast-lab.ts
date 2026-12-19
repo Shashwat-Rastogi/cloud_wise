@@ -1,6 +1,5 @@
 import { ABES_RATE_CARD, SYSTEM_PARAMS } from "@/config/cloudwise";
 import {
-  calculateInstancesNeeded,
   calculateMonthlyCosts,
   findOptimalMixedPlan,
   normalizeWorkload,

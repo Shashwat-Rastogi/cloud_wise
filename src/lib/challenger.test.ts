@@ -244,7 +244,7 @@ describe("Challenger Probe 2: AI Parser edge cases", () => {
     expect(evening24h.hourlyRps[10]).toBeLessThan(evening24h.hourlyRps[19]);
   });
 
-  it("handles empty and contradictory prompts gracefully and rejects empty prompts in POST /api/ai-parse", async () => {
+  it("handles empty and contradictory prompts gracefully and rejects malformed payloads in POST /api/ai-parse", async () => {
     const emptyParsed = parseWorkloadPrompt("   ");
     expect(validateWorkloadInput(emptyParsed).ok).toBe(true);
 
@@ -253,10 +253,56 @@ describe("Challenger Probe 2: AI Parser edge cases", () => {
     );
     expect(validateWorkloadInput(contradictory).ok).toBe(true);
 
-    const apiEmpty = await aiParsePost(
-      makeJsonRequest("http://localhost/api/ai-parse", { prompt: "   " })
+    for (const badBody of [
+      { prompt: "   " },
+      { prompt: "ab" },
+      { prompt: "a".repeat(1001) },
+      { prompt: 12345 },
+    ]) {
+      const res = await aiParsePost(
+        makeJsonRequest("http://localhost/api/ai-parse", badBody)
+      );
+      expect(res.status).toBe(400);
+    }
+  });
+
+  it("does not call external fetch when API key is missing and handles 5xx + invalid-schema responses", async () => {
+    delete process.env.HUGGINGFACE_API_KEY;
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    const noKeyRes = await parseWorkloadWithAi("Exam portal for 500 students");
+    expect(noKeyRes.source).toBe("fallback");
+    expect(fetchSpy).not.toHaveBeenCalled();
+
+    process.env.HUGGINGFACE_API_KEY = "hf_test_key";
+
+    // HTTP 500 server error from provider
+    fetchSpy.mockResolvedValueOnce(new Response("Internal Server Error", { status: 500 }));
+    const serverErrRes = await parseWorkloadWithAi("College ERP for 800 students");
+    expect(serverErrRes.source).toBe("fallback");
+    expect(serverErrRes.workload.users).toBe(800);
+
+    // Valid JSON object that fails workload schema validation (e.g., hourlyRps wrong length / missing keys)
+    fetchSpy.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  name: "Broken Shape",
+                  users: "not-a-number",
+                  hourlyRps: [10, 20],
+                }),
+              },
+            },
+          ],
+        }),
+        { status: 200 }
+      )
     );
-    expect(apiEmpty.status).toBe(400);
+    const invalidSchemaRes = await parseWorkloadWithAi("Food delivery for 450 students");
+    expect(invalidSchemaRes.source).toBe("fallback");
+    expect(invalidSchemaRes.workload.users).toBe(450);
   });
 
   it("handles mocked Hugging Face timeout, malformed JSON, and out-of-bounds clamping", async () => {
